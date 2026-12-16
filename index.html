@@ -192,31 +192,33 @@ let _tt=0;const toast=m=>{const t=$('#toast');if(!t)return;t.textContent=m;t.cla
 const P={clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',proj:'<rect x="4" y="4" width="4" height="14" rx="1.2"/><rect x="10" y="4" width="4" height="9" rx="1.2"/><rect x="16" y="4" width="4" height="11" rx="1.2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',prog:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>',filt:'<path d="M4 7h16M7 12h10M10 17h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5 12 4 4 10-10"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
 const ic=(n,s=18,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const APP_VERSION='1.2.16',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
+const APP_VERSION='1.2.17',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,TODAY=()=>ymd(new Date());
 const add=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?tr('just now'):m<60?tr('{n} min ago').replace('{n}',m):m<1440?tr('{n}h ago').replace('{n}',Math.round(m/60)):tr('{n}d ago').replace('{n}',Math.round(m/1440))};
 const ws=s=>add(s,-((new Date(s+'T00:00').getDay()+6)%7));
 let DB={onb:0,projects:[{n:'Personal',c:COL[0]}],tasks:[],notes:[],events:[]};
 const obj=x=>x&&typeof x=='object'&&!Array.isArray(x),str=x=>x==null?'':String(x);
+const RMS=[0,5,15,60,1440];
 const isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)?x:'',isT=x=>/^\d{2}:\d{2}$/.test(x)?x:'';
 function clean(d){const ids=new Set();let next=Date.now();
+ const fids=new Set(),folders=(Array.isArray(d.folders)?d.folders:[]).filter(f=>obj(f)&&Number.isSafeInteger(Number(f.id))&&Number(f.id)>0&&str(f.n).trim()&&!fids.has(Number(f.id))&&fids.add(Number(f.id))).map(f=>({id:Number(f.id),n:str(f.n).trim().slice(0,40)}));
  const list=(a,f)=>(Array.isArray(a)?a:[]).filter(obj).map(x=>{let id=Number(x.id);if(!Number.isSafeInteger(id)||id<=0||ids.has(id))id=next++;ids.add(id);return f({...x,id})});
  const projects=(Array.isArray(d.projects)?d.projects:[]).filter(p=>obj(p)&&str(p.n)).map(p=>({...p,n:str(p.n),c:/^#[0-9a-f]{6}$/i.test(p.c)?p.c:COL[0]}));
- const tasks=list(d.tasks,t=>{const o={...t,t:str(t.t),p:str(t.p)||'Personal',due:isD(t.due),done:!!t.done};if(o.done)o.at=Number(t.at)||o.id;else delete o.at;return o});
+ const tasks=list(d.tasks,t=>{const o={...t,t:str(t.t),p:str(t.p)||'Personal',due:isD(t.due),done:!!t.done};if(o.done)o.at=Number(t.at)||o.id;else delete o.at;if(isT(t.tm))o.tm=t.tm;else delete o.tm;if(t.rm!==''&&t.rm!=null&&RMS.includes(Number(t.rm)))o.rm=Number(t.rm);else delete o.rm;if(Number(t.sn)>0)o.sn=Number(t.sn);else delete o.sn;if(Number(t.rt)>0)o.rt=Number(t.rt);else delete o.rt;return o});
  tasks.forEach(t=>{if(!projects.some(p=>p.n==t.p))projects.push({n:t.p,c:COL[projects.length%COL.length]})});
  if(!projects.length)projects.push({n:'Personal',c:COL[0]});
- return{...d,onb:d.onb?1:0,projects,tasks,notes:list(d.notes,n=>({...n,body:str(n.body),upd:Number(n.upd)||n.id})),events:list(d.events,e=>({...e,t:str(e.t),date:isD(e.date)||TODAY(),s:isT(e.s),e:isT(e.e)})),lang:['en','fr','mg'].includes(d.lang)?d.lang:undefined,theme:['auto','light','dark'].includes(d.theme)?d.theme:undefined}}
+ return{...d,onb:d.onb?1:0,projects,tasks,folders,notes:list(d.notes,n=>{const o={...n,body:str(n.body),upd:Number(n.upd)||n.id};if(fids.has(Number(n.f)))o.f=Number(n.f);else delete o.f;return o}),events:list(d.events,e=>({...e,t:str(e.t),date:isD(e.date)||TODAY(),s:isT(e.s),e:isT(e.e)})),lang:['en','fr','mg'].includes(d.lang)?d.lang:undefined,theme:['auto','light','dark'].includes(d.theme)?d.theme:undefined}}
 let corrupt=0,locked=0,warned=0,raw=null;
 try{raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(!obj(d))throw 0;DB=clean(d);
  if(['projects','tasks','notes','events'].some(k=>d[k]!==undefined&&(!Array.isArray(d[k])||d[k].some(x=>!obj(x)))))corrupt=1}}catch{corrupt=1}
 if(corrupt&&raw)try{localStorage.setItem(KEY+'.recovery-'+Date.now(),raw)}catch{locked=1}
-const save=()=>{try{if(locked)throw 0;localStorage.setItem(KEY,JSON.stringify(DB));warned=0;return true}catch{if(!warned){warned=1;alert(tr('Could not save. Export a backup now.'))}return false}};
+const save=()=>{try{if(locked)throw 0;localStorage.setItem(KEY,JSON.stringify(DB));warned=0;if(window.RM)RM.sync();return true}catch{if(!warned){warned=1;alert(tr('Could not save. Export a backup now.'))}return false}};
 /* Rappel de sauvegarde : 3 jours écoulés ET données modifiées depuis le dernier export */
 const BK='elisitra.backup',BKDAYS=3;
 const bkRead=()=>{try{const r=JSON.parse(localStorage.getItem(BK));return obj(r)?r:null}catch{return null}};
 const bkWrite=r=>{try{localStorage.setItem(BK,JSON.stringify(r))}catch{}};
-const bkHash=()=>{const t=JSON.stringify([DB.projects,DB.tasks,DB.notes,DB.events]);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return h+':'+t.length};
+const bkHash=()=>{const t=JSON.stringify([DB.projects,DB.tasks,DB.notes,DB.events,...(DB.folders&&DB.folders.length?[DB.folders]:[])]);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return h+':'+t.length};
 let _bt=0;
 function bkHide(){clearTimeout(_bt);const b=$('#bk');if(b){b.classList.remove('on');b.innerHTML=''}}
 function bkMark(){bkWrite({at:Date.now(),h:bkHash()});bkHide()}
@@ -280,15 +282,16 @@ const prune=()=>{if(S.tab=='Note'){const n=DB.notes.find(x=>x.id==S.note);if(n&&
 const S={scr:DB.onb?'app':'w1',tab:'Today',seg:{tasks:'List',prog:'Week',note:'Preview'},day:TODAY(),note:null,q:'',search:0,edit:null};
 const TABS=[['Today','clock'],['Notes','notes'],['Projects','proj'],['Calendar','cal'],['Progress','prog']];
 const pc=n=>(DB.projects.find(p=>p.n==n)||{}).c||'#5c5c5c';
-const late=t=>!t.done&&t.due&&t.due<TODAY();
-const lab=t=>{if(t.done)return tr('done')+' '+ago(t.at);if(!t.due)return tr('no date');const td=TODAY();if(t.due<td){const n=Math.round((new Date(td)-new Date(t.due))/DAY);return pn(n,'day late')}return t.due==td?tr('today'):fmt(t.due,{month:'short',day:'numeric'})};
-const srt=a=>[...a].sort((x,y)=>(x.due||'9')<(y.due||'9')?-1:1);
+const hhmm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const late=t=>!t.done&&t.due&&(t.due<TODAY()||(t.tm&&t.due==TODAY()&&t.tm<hhmm()));
+const lab=t=>{if(t.done)return tr('done')+' '+ago(t.at);if(!t.due)return tr('no date');const td=TODAY();if(t.due<td){const n=Math.round((new Date(td)-new Date(t.due))/DAY);return pn(n,'day late')}return(t.due==td?tr('today'):fmt(t.due,{month:'short',day:'numeric'}))+(t.tm?' · '+t.tm:'')};
+const srt=a=>[...a].sort((x,y)=>(x.due||'9')+(x.tm||'')<(y.due||'9')+(y.tm||'')?-1:1);
 const flt=a=>S.q?a.filter(t=>(t.t||t.body||'').toLowerCase().includes(S.q.toLowerCase())):a;
 
 const hd=(t,s,o={})=>`<div class="hd"><div><h1>${tr(t)}</h1><div class="sub">${s}</div></div><div class="acts">${o.search?`<button class="ib" data-a="srch" aria-label="${tr('Search…')}">${ic('search')}</button>`:''}${o.x||''}<button class="ib p" data-a="new" aria-label="${tr('New task')}">${ic('plus')}</button></div></div>${o.search&&S.search?`<div style="padding:12px 16px 0"><input class="in" id="q" placeholder="${tr('Search…')}" value="${esc(S.q)}" autocomplete="off"></div>`:''}`;
 const seg=(k,o)=>`<div class="seg">${o.map(x=>`<button class="${S.seg[k]==x?'on':''}" data-a="seg" data-v="${k}:${x}">${tr(x)}</button>`).join('')}</div>`;
 const rowH=(tt,m,done,bd,cb,rw)=>`<div class="card row ${done?'done':''}" ${rw||''}><span class="cb" ${cb||''}>${done?ic('check',12):''}</span><div><div class="tt">${esc(tt)}</div><div class="mt">${m}</div></div><span class="bd ${done?'d':late({due:bd})?'l':''}">${tr(done?'Done':late({due:bd})?'Late':'Due')}</span></div>`;
-const row=t=>rowH(t.t,`${esc(t.p)} · ${lab(t)}`,t.done,t.due,`data-a="tog" data-v="${t.id}"`,`data-a="edit" data-v="${t.id}"`);
+const row=t=>rowH(t.t,`${esc(t.p)} · ${lab(t)}`,t.done,late(t)?'0000-01-01':t.due,`data-a="tog" data-v="${t.id}"`,`data-a="edit" data-v="${t.id}"`);
 const emptyS=(m,i)=>`<div class="es"><span>${ic(i,22)}</span><p>${tr(m)}</p></div>`;
 const empty=m=>`<p class="empty" style="margin-top:12px">${tr(m)}</p>`;
 const projC=p=>{const a=DB.tasks.filter(t=>t.p==p.n),d=a.filter(t=>t.done).length,v=a.length?Math.round(d/a.length*100):0;return`<div class="card pc"><div>${esc(p.n)}<b>${v}%</b></div><p>${tr('{d} of {n} tasks').replace('{d}',d).replace('{n}',a.length)}</p><div class="bar"><i style="width:${v}%"></i></div></div>`};
@@ -351,8 +354,8 @@ function render(top){document.documentElement.lang=LANG;const s=S.scr,k=s=='app'
  v.querySelectorAll('[data-a]:not(button):not(input):not([tabindex])').forEach(x=>{if(x.closest('.ill'))return;x.tabIndex=0;const c=x.classList.contains('cb');x.setAttribute('role',c?'checkbox':'button');if(c)x.setAttribute('aria-checked',!!x.closest('.done'))});
  const q=$('#q');if(q&&S.search){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function sheet(k,id){const e=$('#sheet');if(!k){e.classList.remove('on');S.edit=null;return}if(!e.classList.contains('on'))history.pushState(0,'');S.edit={k,id};let h;
- if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${window.installBtn?installBtn():''}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p style="text-align:center;font-size:var(--fs-xs);color:var(--mut);margin:8px 0">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
- if(k=='task'){const t=DB.tasks.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit task':'New task')}</h2><input class="in" id="f1" placeholder="${tr('What needs to be done?')}" value="${esc(t.t||'')}" autocomplete="off">${pkField(t.p)}<input class="in" id="f3" placeholder="${tr('…or create a new project')}" autocomplete="off"><input class="in" id="f4" type="date" value="${id?t.due||'':TODAY()}">`}
+ if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${window.installBtn?installBtn():''}${window.rmSettings?rmSettings():''}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p style="text-align:center;font-size:var(--fs-xs);color:var(--mut);margin:8px 0">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
+ if(k=='task'){const t=DB.tasks.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit task':'New task')}</h2><input class="in" id="f1" placeholder="${tr('What needs to be done?')}" value="${esc(t.t||'')}" autocomplete="off">${pkField(t.p)}<input class="in" id="f3" placeholder="${tr('…or create a new project')}" autocomplete="off"><input class="in" id="f4" type="date" value="${id?t.due||'':TODAY()}">${window.rmFields?rmFields(t,id):''}`}
  else{const t=DB.events.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit event':'New event')}</h2><input class="in" id="f1" placeholder="${tr('Event title')}" value="${esc(t.t||'')}" autocomplete="off"><input class="in" id="f4" type="date" value="${t.date||S.day}"><div style="display:flex;gap:10px"><input class="in" id="f5" type="time" value="${t.s||''}"><input class="in" id="f6" type="time" value="${t.e||''}"></div>`}
  e.innerHTML=`<div>${h}<button class="btn" data-a="save">${tr('Save')}</button>${id?`<button class="btn o dg" data-a="del" data-v="${k}">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;e.classList.add('on');setTimeout(()=>$('#f1').focus(),50)}
 
@@ -370,12 +373,12 @@ document.addEventListener('click',e=>{if(e.target.id=='sheet')return sheet();
   case'tog':{e.stopPropagation();const t=DB.tasks.find(t=>t.id==v);if(!t)return;t.done=!t.done;t.done?t.at=Date.now():delete t.at;save();render();const el=document.querySelector(`.cb[data-v="${v}"]`);if(el)el.classList.add('pop');break}
   case'note':history.pushState(0,'');S.note=+v;S.tab='Note';render(1);break;
   case'ck':{const n=DB.notes.find(x=>x.id==S.note),L=n.body.split('\n');L[v]=/\[ \]/.test(L[v])?L[v].replace('[ ]','[x]'):L[v].replace(/\[x\]/i,'[ ]');n.body=L.join('\n');n.upd=Date.now();save();render();break}
-  case'new':if(S.tab=='Notes'){history.pushState(0,'');const n={id:Date.now(),body:'# ',upd:Date.now()};DB.notes.unshift(n);save();S.note=n.id;S.seg.note='Source';S.tab='Note';render(1);setTimeout(()=>{const t=$('#src');t.focus();t.setSelectionRange(2,2)},60)}else sheet(S.tab=='Calendar'?'event':'task');break;
+  case'new':if(S.tab=='Notes'){history.pushState(0,'');const n={id:Date.now(),body:'# ',upd:Date.now(),...(window.FD&&FD.cur()?{f:FD.cur()}:{})};DB.notes.unshift(n);save();S.note=n.id;S.seg.note='Source';S.tab='Note';render(1);setTimeout(()=>{const t=$('#src');t.focus();t.setSelectionRange(2,2)},60)}else sheet(S.tab=='Calendar'?'event':'task');break;
   case'edit':sheet(a.dataset.k||'task',+v);break;
   case'sheet':sheet();break;
   case'save':{if(!S.edit)return;const{k,id}=S.edit,t=$('#f1').value.trim();if(!t){$('#f1').focus();return}
    if(k=='task'){const p=$('#f3').value.trim()||$('#f2').value||'Personal';if(!DB.projects.some(x=>x.n==p))DB.projects.push({n:p,c:COL[DB.projects.length%COL.length]});
-    const o=id?DB.tasks.find(x=>x.id==id):(DB.tasks.unshift({id:Date.now(),done:0}),DB.tasks[0]);Object.assign(o,{t,p,due:$('#f4').value})}
+    const o=id?DB.tasks.find(x=>x.id==id):(DB.tasks.unshift({id:Date.now(),done:0}),DB.tasks[0]);Object.assign(o,{t,p,due:$('#f4').value},window.rmRead?rmRead(o):{})}
    else{if($('#f5').value&&$('#f6').value&&$('#f6').value<$('#f5').value){toast(tr('End time is before start time.'));return}const o=id?DB.events.find(x=>x.id==id):(DB.events.push({id:Date.now()}),DB.events[DB.events.length-1]);Object.assign(o,{t,date:$('#f4').value||TODAY(),s:$('#f5').value,e:$('#f6').value})}
    save();sheet();render();toast(tr('Saved'));break}
   case'del':{if(!S.edit||v=='note')return;const{k,id}=S.edit,key=k=='task'?'tasks':'events',it=DB[key].find(x=>x.id==id);if(!it)return;const T=(f,m,e)=>LANG=='fr'?f:LANG=='mg'?m:e;
@@ -969,6 +972,261 @@ if(ios)setTimeout(()=>invite(),1500);
 /* Bouton permanent dans les Réglages */
 window.installBtn=()=>installed()?'':`<button class="btn o" data-a="install">${L('Installer l’application','Apetraho ny application','Install the app')}</button>`;
 document.addEventListener('click',async e=>{if(!e.target.closest('[data-a="install"]'))return;if(evt){const v=evt;evt=null;await v.prompt()}else invite(true)});
+}
+</script>
+<style>
+/* ===== 1.2.17 · Dossiers de notes + rappels de tâches (mêmes tokens que le reste de l'app) ===== */
+.fdr{display:flex;gap:var(--sp-2);margin:0 0 var(--sp-3);padding:2px var(--gutter);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.fdr::-webkit-scrollbar{display:none}
+.fdc{flex:none;display:inline-flex;align-items:center;gap:var(--sp-2);height:40px;max-width:220px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--sf);color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-sb);white-space:nowrap}
+.fdc span{overflow:hidden;text-overflow:ellipsis}
+.fdc b{font-size:var(--fs-xs);font-weight:var(--fw-m);color:var(--mut)}
+.fdc.on{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.fdc.on b{color:inherit;opacity:.75}
+.fdc.add{color:var(--mut);border-style:dashed}
+.fdc svg{flex:none}
+.fdh{display:flex;justify-content:flex-end;margin:-4px var(--gutter) var(--sp-2)}
+.fdh button{min-height:var(--tap);padding:0 var(--sp-2);background:none;border:0;font:inherit;font-size:var(--fs-sm);font-weight:var(--fw-sb);color:var(--ink);text-decoration:underline;cursor:pointer}
+.fo button svg{flex:none}
+.rmh{margin:0;font-size:var(--fs-xs);line-height:1.5;color:var(--mut)}
+.rmf{display:flex;flex-direction:column;gap:var(--sp-2)}
+.rmf select.in{padding-right:10px}
+#rmb{position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--sp-3));left:50%;transform:translate(-50%,-8px);width:calc(100% - 2*var(--gutter));max-width:420px;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);background:var(--ink);color:var(--on);box-shadow:var(--sh-pop);opacity:0;pointer-events:none;transition:opacity var(--dur-2) var(--ease),transform var(--dur-2) var(--ease);z-index:9}
+#rmb.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#rmb:empty{display:none}
+#rmb .rmt{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-sm)}
+#rmb .rmt b{font-size:var(--fs-md);font-weight:var(--fw-b);overflow-wrap:anywhere}
+#rmb .rmt span{opacity:.8}
+#rmb .rma{display:flex;gap:var(--sp-2);margin-top:var(--sp-3)}
+#rmb .rma button{flex:1;min-height:var(--tap);border:0;border-radius:var(--r-sm);background:var(--on);color:var(--ink);font-weight:var(--fw-b);cursor:pointer}
+#rmb .rma .x{flex:none;width:var(--tap);padding:0;display:grid;place-items:center;background:transparent;color:var(--on)}
+</style>
+<script>
+{
+const L=(fr,mg,en)=>LANG=='fr'?fr:LANG=='mg'?mg:en;
+if(!Array.isArray(DB.folders))DB.folders=[];
+S.nf='all'; /* 'all' | 'none' (non classées) | id du dossier */
+const F=()=>DB.folders||(DB.folders=[]);
+const rr=()=>{if(S.tab!='Note'&&!$('#sheet').classList.contains('on'))render()};
+
+/* ============================ 1. DOSSIERS DE NOTES ============================ */
+let pend=0; /* note à ranger dans le dossier en cours de création */
+const cnt=k=>DB.notes.filter(n=>k=='none'?!n.f:n.f===k).length;
+window.FD={cur:()=>typeof S.nf=='number'?S.nf:0};
+
+const chip=(v,lab,n)=>{const on=S.nf===v;return`<button class="fdc${on?' on':''}" data-a="fd-sel" data-v="${v}" aria-pressed="${on}"><span>${lab}</span><b>${n}</b></button>`};
+const chips=()=>{
+ const sel=typeof S.nf=='number'?F().find(f=>f.id===S.nf):null;
+ return`<div class="fdr" role="group" aria-label="${L('Dossiers','Lahatahiry','Folders')}">${chip('all',L('Tous','Rehetra','All'),DB.notes.length)}${chip('none',L('Non classées','Tsy voasokajy','Unfiled'),cnt('none'))}${F().map(f=>chip(f.id,esc(f.n),cnt(f.id))).join('')}<button class="fdc add" data-a="fd-new">${ic('plus',16)}<span>${L('Dossier','Lahatahiry','Folder')}</span></button></div>`
+ +(sel?`<div class="fdh"><button data-a="fd-edit" data-v="${sel.id}">${L('Modifier ou supprimer le dossier','Ovay na fafao ny lahatahiry','Edit or delete folder')}</button></div>`:'')};
+
+const oNotes=V.Notes;
+V.Notes=()=>{
+ if(typeof S.nf=='number'&&!F().some(f=>f.id===S.nf))S.nf='all';
+ const N=DB.notes,bar=chips(),nm={};F().forEach(f=>nm[f.id]=f.n);let h;
+ try{if(S.nf!='all')DB.notes=N.filter(n=>S.nf=='none'?!n.f:n.f===S.nf);h=oNotes()}finally{DB.notes=N}
+ N.forEach(n=>{if(n.f&&nm[n.f])h=h.replace(new RegExp(`(data-a="note" data-v="${n.id}"><div class="tg" style="[^"]*">)[^<]*`),(m,a)=>a+esc(nm[n.f]))});
+ return h.replace('<div style="height:20px"></div>',bar+'<div style="height:4px"></div>')};
+
+const oNote=V.Note;
+V.Note=()=>oNote().replace('<hr><button class="dg" data-a="del" data-v="note">',`<button data-a="fd-move" aria-label="${L('Déplacer vers un dossier','Afindrao any amin’ny lahatahiry','Move to folder')}" title="${L('Déplacer vers un dossier','Afindrao any amin’ny lahatahiry','Move to folder')}">${ic('folder')}<span>${L('Déplacer vers…','Afindrao any amin’ny…','Move to…')}</span></button><hr><button class="dg" data-a="del" data-v="note">`);
+
+function fsheet(id){
+ const e=$('#sheet'),f=id?F().find(x=>x.id===id):null;if(id&&!f)return;
+ if(!e.classList.contains('on'))history.pushState(0,'');
+ S.edit={k:'folder',id:id||0};
+ e.innerHTML=`<div><h2>${f?L('Dossier','Lahatahiry','Folder'):L('Nouveau dossier','Lahatahiry vaovao','New folder')}</h2><div class="lbl">${L('Nom','Anarana','Name')}</div><input class="in" id="fdn" maxlength="40" autocomplete="off" value="${f?esc(f.n):''}" placeholder="${L('Nom du dossier','Anaran’ny lahatahiry','Folder name')}"><button class="btn" data-a="fd-save">${tr('Save')}</button>${f?`<button class="btn o dg pd" data-a="fd-askdel">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;
+ e.classList.add('on');setTimeout(()=>{const i=$('#fdn');if(i){i.focus();i.select()}},50)}
+
+function fmove(){
+ const n=DB.notes.find(x=>x.id==S.note);if(!n)return;
+ const e=$('#sheet');if(!e.classList.contains('on'))history.pushState(0,'');
+ S.edit={k:'fmove',id:n.id};
+ const o=(v,lab,on)=>`<button class="${on?'on':''}" data-a="fd-to" data-v="${v}" aria-pressed="${on}">${ic('folder',16)}${lab}</button>`;
+ e.innerHTML=`<div><h2>${L('Déplacer vers','Afindrao any amin’ny','Move to')}</h2><div class="fo">${o(0,L('Non classées','Tsy voasokajy','Unfiled'),!n.f)}${F().map(f=>o(f.id,esc(f.n),n.f===f.id)).join('')}</div><button class="btn o" data-a="fd-new" data-v="move">${L('Nouveau dossier','Lahatahiry vaovao','New folder')}</button><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;
+ e.classList.add('on')}
+
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,v=a.dataset.v;if(k.slice(0,3)!='fd-')return;
+ e.stopImmediatePropagation();e.preventDefault();
+ switch(k){
+  case'fd-sel':S.nf=isNaN(+v)?v:+v;render();break;
+  case'fd-new':pend=v=='move'?S.note:0;fsheet(0);break;
+  case'fd-edit':pend=0;fsheet(+v);break;
+  case'fd-save':{const i=$('#fdn'),n=i.value.trim().slice(0,40),id=S.edit&&S.edit.id;if(!n){i.focus();return}
+   if(F().some(f=>f.id!==id&&f.n.toLowerCase()==n.toLowerCase())){toast(L('Ce nom existe déjà.','Efa misy io anarana io.','That name already exists.'));return}
+   if(id)F().find(f=>f.id===id).n=n;
+   else{const f={id:Date.now(),n};F().push(f);if(pend){const nt=DB.notes.find(x=>x.id==pend);if(nt)nt.f=f.id}else S.nf=f.id}
+   pend=0;save();sheet();render();toast(tr('Saved'));break}
+  case'fd-askdel':{const id=S.edit&&S.edit.id,f=F().find(x=>x.id===id);if(!f)return;
+   NI.ask(L('Supprimer le dossier ?','Hofafana ve ny lahatahiry?','Delete folder?'),'« '+esc(f.n)+' »<br>'+(cnt(id)?L('Ses notes passeront dans « Non classées ». Aucune note n’est supprimée.','Hafindra any amin’ny « Tsy voasokajy » ny fanamarihana ao. Tsy misy fanamarihana ho voafafa.','Its notes will move to “Unfiled”. No note is deleted.'):L('Ce dossier est vide.','Foana ity lahatahiry ity.','This folder is empty.')),tr('Delete'),tr('Cancel'),()=>{
+    DB.notes.forEach(x=>{if(x.f===id)delete x.f});DB.folders=F().filter(x=>x.id!==id);if(S.nf===id)S.nf='all';
+    save();sheet();render();toast(tr('Deleted'))});break}
+  case'fd-move':{const m=document.querySelector('.nmenu[open]');if(m)m.removeAttribute('open');fmove();break}
+  case'fd-to':{const n=DB.notes.find(x=>x.id==S.note);if(!n)return;if(+v)n.f=+v;else delete n.f;save();sheet();render();toast(L('Note déplacée','Nafindra ny fanamarihana','Note moved'));break}
+ }},true);
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='fdn'){e.preventDefault();const b=document.querySelector('[data-a=fd-save]');b&&b.click()}});
+
+/* ============================ 2. RAPPELS DE TÂCHES ============================ */
+/* Champs : tm = heure (HH:MM), rm = rappel en minutes avant (0 = à l'heure), sn = reporté jusqu'à (ms), rt = date de réglage du rappel (ms).
+   Sans heure, le rappel part à 09:00. Le calendrier des rappels est recalculé depuis les tâches à chaque enregistrement, donc terminer ou supprimer une tâche annule ses rappels. */
+const RDB='elisitra-rem';
+let _d=null;
+const dbp=()=>_d||(_d=new Promise((ok,ko)=>{const r=indexedDB.open(RDB,1);r.onupgradeneeded=()=>['s','f','c'].forEach(n=>r.result.createObjectStore(n));r.onsuccess=()=>ok(r.result);r.onerror=()=>{_d=null;ko(r.error)}}));
+const tx=(st,mode,fn)=>dbp().then(d=>new Promise((ok,ko)=>{const t=d.transaction(st,mode);let r;t.oncomplete=()=>ok(r);t.onabort=t.onerror=()=>ko(t.error);fn(t,v=>{r=v})}));
+const claim=key=>tx('f','readwrite',(t,set)=>{const s=t.objectStore('f'),g=s.get(key);g.onsuccess=()=>{if(g.result===undefined){s.put(Date.now(),key);set(true)}else set(false)}});
+const takeCmds=()=>tx('c','readwrite',(t,set)=>{const s=t.objectStore('c'),g=s.getAll();g.onsuccess=()=>{set(g.result||[]);s.clear()}});
+const regP=()=>'serviceWorker'in navigator?navigator.serviceWorker.getRegistration().catch(()=>null):Promise.resolve(null);
+const perm=()=>'Notification'in window?Notification.permission:'unsupported';
+
+const atOf=t=>{const[h,m]=(t.tm||'09:00').split(':').map(Number),d=new Date(t.due+'T00:00');d.setHours(h,m,0,0);return d.getTime()};
+const lead=m=>m>=1440?L('1 jour','andro 1','1 day'):m>=60?'1 h':m+' min';
+const sched=()=>{
+ const out=[],A=[L('Terminer','Vita','Mark done'),L('Reporter 1 h','Afindra 1 ora','Snooze 1 h')];
+ DB.tasks.forEach(t=>{
+  if(t.done||t.rm===undefined||!t.due)return;
+  const due=atOf(t),title=t.t||tr('Untitled');
+  const T=(k,at,body)=>{if(t.rt&&at<=t.rt)return;if(t.sn&&at<t.sn)return;out.push({key:t.id+':'+k+':'+at,id:t.id,k,at,title,body,tag:'t'+t.id+k,a:A})};
+  if(t.rm>0)T('pre',due-t.rm*6e4,L('Échéance dans ','Ho vita afaka ','Due in ')+lead(t.rm));
+  T('at',due,L('C’est l’heure','Fotoana izao','It’s time'));
+  T('late',due+36e5,L('Expirée, pas encore terminée','Tara, mbola tsy vita','Overdue, not done yet'));
+  if(t.sn)out.push({key:t.id+':snz:'+t.sn,id:t.id,k:'snz',at:t.sn,title,body:L('Rappel reporté','Fampahatsiahivana nafindra','Snoozed reminder'),tag:'t'+t.id+'snz',a:A})});
+ return out};
+
+/* --- Bannière dans l'application --- */
+const bn=document.createElement('div');bn.id='rmb';bn.setAttribute('role','status');bn.setAttribute('aria-live','polite');$('#phone').appendChild(bn);
+let bt=0;
+const hide=()=>{clearTimeout(bt);bn.classList.remove('on');bn.dataset.id='';setTimeout(()=>{if(!bn.classList.contains('on'))bn.innerHTML=''},250)};
+const X=()=>`<button class="x" data-a="rm-x" aria-label="${tr('Close')}">${ic('x',18)}</button>`;
+const show=es=>{
+ const ids=[...new Set(es.map(e=>e.id))].filter(id=>DB.tasks.some(t=>t.id==id&&!t.done));if(!ids.length)return;
+ if(ids.length==1){const e=es.find(x=>x.id==ids[0]);bn.dataset.id=e.id;bn.innerHTML=`<div class="rmt"><b>${esc(e.title)}</b><span>${esc(e.body)}</span></div><div class="rma"><button data-a="rm-snz">${L('Reporter','Afindra','Snooze')}</button><button data-a="rm-done">${L('Terminer','Vita','Mark done')}</button>${X()}</div>`}
+ else{bn.dataset.id='';bn.innerHTML=`<div class="rmt"><b>${ids.length} ${L('rappels de tâches','fampahatsiahivana asa','task reminders')}</b></div><div class="rma"><button data-a="rm-ov">${L('Voir','Jereo','View')}</button>${X()}</div>`}
+ bn.classList.add('on');clearTimeout(bt);bt=setTimeout(hide,60000);try{navigator.vibrate&&navigator.vibrate(60)}catch{}};
+
+const sys=async es=>{const reg=await regP();if(!reg)return;
+ for(const e of es)try{await reg.showNotification(e.title,{body:e.body,tag:e.tag,icon:'icon-192.png',badge:'icon-192.png',data:{rm:1,id:e.id,a:e.a},actions:[{action:'done',title:e.a[0]},{action:'snz',title:e.a[1]}]})}catch{}};
+
+/* --- Vérification : à l'ouverture, toutes les 20 s et au retour au premier plan --- */
+const seen=new Set();
+const check=async()=>{
+ if(!DB.onb)return;const now=Date.now(),vis=!document.hidden;
+ if(!vis&&perm()!='granted')return;
+ const fresh=[];
+ for(const e of sched()){
+  if(e.at>now||seen.has(e.key))continue;seen.add(e.key);
+  try{if(!await claim(e.key))continue}catch{continue}
+  if(now-e.at>(e.k=='late'?864e5:432e5))continue; /* trop ancien : on ne notifie plus */
+  fresh.push(e)}
+ if(!fresh.length)return;
+ if(vis)show(fresh);else sys(fresh)};
+
+const goLate=()=>{S.scr='app';S.tab='Projects';S.seg.tasks='List';S.fs='late';S.pf='';S.q='';S.search=0;render(1)};
+const OV='elisitra.rm.ov';
+const ovCheck=()=>{
+ if(!DB.onb||document.hidden||S.scr!='app'||bn.classList.contains('on')||document.querySelector('dialog[open],#sheet.on'))return;
+ const n=DB.tasks.filter(late).length;if(!n)return;
+ try{if(Date.now()-(+localStorage.getItem(OV)||0)<6*36e5)return;localStorage.setItem(OV,Date.now())}catch{}
+ bn.dataset.id='';bn.innerHTML=`<div class="rmt"><b>${LANG=='fr'?n+(n>1?' tâches expirées':' tâche expirée'):LANG=='mg'?'Asa tara : '+n:n+(n>1?' overdue tasks':' overdue task')}</b><span>${L('Pas encore terminées','Mbola tsy vita','Not done yet')}</span></div><div class="rma"><button data-a="rm-ov">${L('Voir','Jereo','View')}</button>${X()}</div>`;
+ bn.classList.add('on');clearTimeout(bt);bt=setTimeout(hide,15000)};
+
+/* --- Commandes reçues depuis la notification (Terminer / Reporter) quand l'app était fermée --- */
+const applyCmds=async()=>{
+ let c;try{c=await takeCmds()}catch{return}if(!c||!c.length)return;let ch=0;
+ c.forEach(x=>{const t=DB.tasks.find(y=>y.id==x.id);if(!t)return;
+  if(x.op=='done'&&!t.done){t.done=true;t.at=Date.now();ch=1}
+  if(x.op=='snz'&&!t.done){t.sn=x.until;ch=1}});
+ if(ch){save();rr()}};
+
+/* --- Calendrier des rappels : partagé avec le service worker via IndexedDB --- */
+let st=0,lastH=null;
+const run=async()=>{
+ const list=sched(),h=JSON.stringify(list.map(e=>[e.key,e.title,e.body]));
+ if(bn.dataset.id&&!DB.tasks.some(t=>t.id==bn.dataset.id&&!t.done))hide(); /* tâche terminée/supprimée : bannière retirée */
+ if(h===lastH)return;lastH=h;
+ try{await tx('s','readwrite',t=>{t.objectStore('s').put(list,'list')})}catch{return}
+ pushSync(list);
+ const keys=new Set(list.map(e=>e.key));
+ tx('f','readwrite',t=>{const s=t.objectStore('f'),q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return;if(!keys.has(c.key)&&Date.now()-c.value>2*864e5)c.delete();c.continue()}}).catch(()=>{});
+ const reg=await regP();if(!reg)return;
+ try{
+  const tags=new Set(list.map(e=>e.tag)),ns=await reg.getNotifications({includeTriggered:true}).catch(()=>reg.getNotifications());
+  ns.forEach(n=>{if(n.data&&n.data.rm&&!tags.has(n.tag))n.close()}); /* rappel annulé : notification retirée */
+  if(perm()=='granted'){
+   if('Notification'in window&&'showTrigger'in Notification.prototype&&self.TimestampTrigger)
+    for(const e of list)if(e.at>Date.now()+1e3)await reg.showNotification(e.title,{body:e.body,tag:e.tag,icon:'icon-192.png',badge:'icon-192.png',showTrigger:new TimestampTrigger(e.at),data:{rm:1,id:e.id,a:e.a},actions:[{action:'done',title:e.a[0]},{action:'snz',title:e.a[1]}]});
+   if(reg.periodicSync)try{await reg.periodicSync.register('elisitra-reminders',{minInterval:15*6e4})}catch{}}
+ }catch{}};
+/* --- Web Push : le serveur envoie la notification à l'heure, même application fermée --- */
+const PM=document.querySelector('meta[name="elisitra-push"]'),API=((PM&&PM.content)||location.origin).replace(/\/$/,'')+'/api',PF='elisitra.push';
+const push={sub:null,retry:0,off:0,ok:0};
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const flag=()=>{try{return localStorage.getItem(PF)=='1'}catch{return false}};
+const pushInit=async()=>{
+ if(push.sub)return push.sub;if(push.off||perm()!='granted'||!location.protocol.startsWith('http'))return null;
+ const reg=await regP();if(!reg||!reg.pushManager)return null;
+ try{let sub=await reg.pushManager.getSubscription();
+  if(!sub){const r=await fetch(API+'/vapid');if(r.status==404){push.off=1;return null}if(!r.ok)throw 0;const{key}=await r.json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)})}
+  push.sub=sub;await tx('s','readwrite',t=>{t.objectStore('s').put({api:API},'cfg')});return sub}
+ catch{push.retry=Date.now()+3e5;return null}};
+const pushSync=async list=>{
+ if(!list.length&&!flag())return;
+ const sub=await pushInit();if(!sub)return;
+ try{const r=await fetch(API+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),reminders:list.map(({key,id,k,at,title,body,tag,a})=>({key,id,k,at,title,body,tag,a}))})});
+  if(r.status==404){push.off=1;return}
+  if(r.status==403||r.status==410){await sub.unsubscribe().catch(()=>{});push.sub=null;push.retry=Date.now()+1e4;return}
+  if(!r.ok)throw 0;
+  push.ok=1;push.retry=0;try{localStorage.setItem(PF,'1')}catch{}}
+ catch{push.retry=Date.now()+3e5}};
+const sync=now=>{clearTimeout(st);st=setTimeout(run,now?0:250)};
+const pushRetry=()=>{if(push.retry&&Date.now()>=push.retry&&!push.off){push.retry=0;lastH=null;sync(1)}};
+
+const ask=()=>{if(perm()!='default')return;try{const p=Notification.requestPermission();Promise.resolve(p).then(()=>{lastH=null;sync(1);if(S.edit&&S.edit.k=='set')sheet('set')})}catch{}};
+window.RM={sync,ask};
+
+/* --- Formulaire de tâche : heure + rappel + report --- */
+window.rmFields=(t,id)=>{
+ const v=id&&t.rm!==undefined?t.rm:'',O=[['',L('Aucun rappel','Tsy misy fampahatsiahivana','No reminder')],[0,L('À l’heure','Amin’ny fotoana','At time')],[5,'5 min '+L('avant','mialoha','before')],[15,'15 min '+L('avant','mialoha','before')],[60,'1 h '+L('avant','mialoha','before')],[1440,L('1 jour avant','Andro 1 mialoha','1 day before')]];
+ return`<div class="rmf"><div class="lbl">${L('Heure et rappel','Ora sy fampahatsiahivana','Time and reminder')}</div><input class="in" id="f7" type="time" value="${t.tm||''}" aria-label="${L('Heure','Ora','Time')}"><input type="hidden" id="f8" value="${v}"><div class="fo" id="rmo" role="group" aria-label="${L('Rappel','Fampahatsiahivana','Reminder')}">${O.map(([x,l])=>`<button type="button" class="${String(x)===String(v)?'on':''}" data-a="rm-opt" data-v="${x}" aria-pressed="${String(x)===String(v)}">${l}</button>`).join('')}</div><p class="rmh">${L('Une date est nécessaire. Sans heure, le rappel est envoyé à 09:00.','Ilaina ny daty. Raha tsy misy ora, 09:00 no alefa.','A date is required. Without a time, the reminder goes off at 09:00.')}</p>`
+ +(id&&!t.done&&t.rm!==undefined?`<div class="lbl">${L('Reporter le rappel','Afindrao ny fampahatsiahivana','Snooze reminder')}</div><div class="fo">${[['10','10 min'],['60','1 h'],['tom',L('Demain','Rahampitso','Tomorrow')]].map(([m,l])=>`<button type="button" data-a="rm-sn" data-v="${id}:${m}">${l}</button>`).join('')}</div>`:'')+`</div>`};
+
+/* Lecture du formulaire : renvoie les champs à enregistrer. Si rien n'a changé, le report et l'historique sont conservés. */
+window.rmRead=o=>{
+ const tm=($('#f7')||{}).value||'',r=($('#f8')||{}).value||'',nd=$('#f4').value,ntm=isT(tm)?tm:'';
+ const rm=r===''||!nd?undefined:+r;
+ if((o.tm||'')==ntm&&o.rm===rm&&(o.due||'')==nd)return{};
+ if(rm!==undefined)ask(); /* clic utilisateur : permission demandée au bon moment */
+ return{tm:ntm||undefined,rm,sn:undefined,rt:rm===undefined?undefined:Date.now()}};
+document.addEventListener('change',e=>{
+ if(e.target.id=='f7'){const s=$('#f8');if(s&&s.value===''&&e.target.value&&!s.dataset.t)setOpt('0')}});
+const setOpt=v=>{const s=$('#f8');if(!s)return;s.value=v;document.querySelectorAll('#rmo button').forEach(b=>{const on=b.dataset.v===String(v);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})};
+
+window.rmSettings=()=>{
+ const p=perm(),lab={unsupported:L('Notifications non prises en charge','Tsy mahazaka filazana','Notifications not supported'),default:L('Activer les notifications','Alefaso ny filazana','Enable notifications'),granted:L('Notifications activées','Mandeha ny filazana','Notifications on'),denied:L('Notifications bloquées','Voasakana ny filazana','Notifications blocked')}[p],
+ hint={unsupported:L('Les rappels s’affichent dans l’application.','Aseho ao anatin’ny application ny fampahatsiahivana.','Reminders show inside the app.'),default:L('Reçois un rappel quand une tâche arrive à l’heure prévue.','Mahazoa fampahatsiahivana rehefa tonga ny ora.','Get a reminder when a task reaches its time.'),granted:push.ok?L('Les rappels arrivent même application fermée. Le titre des tâches avec rappel est envoyé à ton serveur e-Lisitra pour cela.','Tonga na dia mihidy aza ny application ny fampahatsiahivana. Alefa any amin’ny serveur e-Lisitra ny lohatenin’ny asa misy fampahatsiahivana.','Reminders arrive even when the app is closed. The titles of tasks with a reminder are sent to your e-Lisitra server for this.'):L('Les rappels s’affichent à l’ouverture de l’application et en arrière-plan quand le navigateur le permet.','Aseho rehefa misokatra ny application sy ao ambadika rehefa mahazaka ny navigateur.','Reminders show when the app opens and in the background when the browser allows it.'),denied:L('Autorise les notifications dans les réglages du navigateur ou du téléphone.','Avelaho ny filazana ao amin’ny fikirakirana ny navigateur na ny findainao.','Allow notifications in your browser or phone settings.')}[p];
+ return`<div class="lbl">${L('Rappels','Fampahatsiahivana','Reminders')}</div><button class="btn o" data-a="rm-perm">${p=='granted'?ic('check',16)+' ':''}${lab}</button><p class="rmh">${hint}</p>`};
+
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,v=a.dataset.v;if(k.slice(0,3)!='rm-')return;
+ e.stopImmediatePropagation();e.preventDefault();
+ switch(k){
+  case'rm-x':hide();break;
+  case'rm-opt':{const s=$('#f8');if(s)s.dataset.t=1;setOpt(v);break}
+  case'rm-done':{const id=bn.dataset.id;hide();const t=DB.tasks.find(x=>x.id==id);if(t&&!t.done){t.done=true;t.at=Date.now();save();rr()}break}
+  case'rm-snz':{const id=+bn.dataset.id;hide();const e2=$('#sheet');if(!e2.classList.contains('on'))history.pushState(0,'');S.edit={k:'rsnz',id};
+   e2.innerHTML=`<div><h2>${L('Reporter le rappel','Afindrao ny fampahatsiahivana','Snooze reminder')}</h2><div class="fo">${[['10','10 min'],['60','1 h'],['180','3 h'],['tom',L('Demain','Rahampitso','Tomorrow')]].map(([m,l])=>`<button data-a="rm-sn" data-v="${id}:${m}">${l}</button>`).join('')}</div><button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;e2.classList.add('on');break}
+  case'rm-sn':{const[id,m]=v.split(':'),t=DB.tasks.find(x=>x.id==id);if(!t)break;
+   if(m=='tom'){const d=new Date();d.setDate(d.getDate()+1);d.setHours(9,0,0,0);t.sn=d.getTime()}else t.sn=Date.now()+(+m)*6e4;
+   save();if(!(S.edit&&S.edit.k=='task')){sheet();rr()}toast(L('Rappel reporté','Nafindra ny fampahatsiahivana','Reminder snoozed'));break}
+  case'rm-ov':hide();goLate();break;
+  case'rm-perm':{const p=perm();if(p=='default')ask();else toast(p=='granted'?L('Notifications déjà activées','Efa mandeha ny filazana','Notifications already on'):p=='denied'?L('Autorise-les dans les réglages du navigateur','Avelaho ao amin’ny fikirakirana ny navigateur','Allow them in your browser settings'):L('Non pris en charge ici','Tsy mahazaka eto','Not supported here'));break}
+ }},true);
+
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type=='rm-cmd')applyCmds();if(e.data&&e.data.type=='rm-check')check()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyCmds();check();pushRetry();setTimeout(ovCheck,1800)}});
+setInterval(()=>{check();pushRetry()},20000);
+setTimeout(()=>{applyCmds().then(()=>{lastH=null;sync(1);check()})},1200);
+setTimeout(ovCheck,4000);
 }
 </script>
 </body>
