@@ -9,7 +9,7 @@
 
 <p align="center">
 
-![version](https://img.shields.io/badge/version-1.2.16-0d0d0d) ![PWA](https://img.shields.io/badge/PWA-hors_ligne-0d0d0d) ![dépendances](https://img.shields.io/badge/dépendances-aucune-0d0d0d) ![langues](https://img.shields.io/badge/langues-FR_%7C_EN_%7C_MG-0d0d0d)
+![version](https://img.shields.io/badge/version-1.2.17-0d0d0d) ![PWA](https://img.shields.io/badge/PWA-hors_ligne-0d0d0d) ![dépendances](https://img.shields.io/badge/dépendances-aucune-0d0d0d) ![langues](https://img.shields.io/badge/langues-FR_%7C_EN_%7C_MG-0d0d0d)
 
 </p>
 
@@ -52,17 +52,17 @@ Aucun compte ni serveur applicatif n’est nécessaire : les données restent da
 | Module | Ce qu’il permet |
 |---|---|
 | Aujourd’hui | Avancement du jour, échéances proches, retards, prochaines tâches et projets |
-| Tâches et projets | Vues Liste, Tableau, Chronologie et Projets ; recherche et filtres |
-| Notes | Éditeur Markdown, images, annuler et rétablir, export PDF |
+| Tâches et projets | Vues Liste, Tableau, Chronologie et Projets ; recherche et filtres ; heure et rappels |
+| Notes | Éditeur Markdown, images, annuler et rétablir, export PDF ; classement par dossiers |
 | Calendrier | Vue par semaine, événements et tâches à échéance |
 | Progression | Semaine, Mois, Semestre ; série de jours et détail par projet |
-| Réglages | Langue, thème, installation, sauvegarde et restauration |
+| Réglages | Langue, thème, installation, notifications, sauvegarde et restauration |
 
 Interface disponible en **français, anglais et malgache**. Thèmes **Auto, Clair et Sombre**.
 
 ## Captures d’écran
 
-Captures réelles de la version 1.2.16, réalisées avec des données de démonstration.
+Captures réelles de la version 1.2.16, réalisées avec des données de démonstration. Elles n’ont pas encore été refaites pour les dossiers de notes et les rappels de la version 1.2.17.
 
 <table><tr><td align="center"><img src="docs/assets/accueil.png" width="240" alt="Accueil"><br><sub>Accueil</sub></td><td align="center"><img src="docs/assets/aujourdhui.png" width="240" alt="Aujourd’hui"><br><sub>Aujourd’hui</sub></td><td align="center"><img src="docs/assets/taches.png" width="240" alt="Tâches"><br><sub>Tâches</sub></td></tr></table>
 
@@ -76,8 +76,9 @@ Captures réelles de la version 1.2.16, réalisées avec des données de démons
 |---|---|
 | HTML, CSS, JavaScript | Application complète dans `index.html`, sans framework |
 | localStorage | Tâches, projets, notes, événements et préférences |
-| IndexedDB | Fichiers des images insérées dans les notes |
-| Service Worker et Cache API | Fonctionnement hors ligne |
+| IndexedDB | Fichiers des images insérées dans les notes ; calendrier des rappels partagé avec le Service Worker |
+| Service Worker et Cache API | Fonctionnement hors ligne, rappels en arrière-plan |
+| API Notifications | Rappels de tâches (avec Periodic Background Sync et Notification Triggers quand le navigateur les propose) |
 | Manifest web | Installation sur l’écran d’accueil |
 | SVG | Icônes et anneau d’avancement |
 | Police Geist | Intégrée en base64, avec repli sur la police système |
@@ -89,7 +90,7 @@ L’application n’a **aucune dépendance externe** : pas de gestionnaire de pa
 ```
 .
 ├── index.html              interface, styles, logique, logo et police
-├── sw.js                   cache et mode hors ligne
+├── sw.js                   cache, mode hors ligne et rappels en arrière-plan
 ├── manifest.webmanifest    paramètres d’installation
 ├── icon-180.png            icône Apple
 ├── icon-192.png            icône
@@ -99,13 +100,13 @@ L’application n’a **aucune dépendance externe** : pas de gestionnaire de pa
 └── docs/                   documentation PDF et illustrations
 ```
 
-Le rendu est géré côté client : l’objet `DB` contient les données, `S` l’état de l’écran et `V` les fonctions qui produisent chaque vue. Les blocs de script suivants complètent ce noyau : images, éditeur, projets, filtres, sélecteur de projet et invitation à installer.
+Le rendu est géré côté client : l’objet `DB` contient les données, `S` l’état de l’écran et `V` les fonctions qui produisent chaque vue. Les blocs de script suivants complètent ce noyau : images, éditeur, projets, filtres, sélecteur de projet, invitation à installer, dossiers de notes et rappels de tâches.
 
 ## Prérequis
 
-- Un navigateur récent avec JavaScript et le stockage du site activés.
+- Un navigateur récent avec JavaScript et le stockage du site activés. Les notifications exigent un navigateur qui les prend en charge ; une visionneuse intégrée à une autre application (messagerie, assistant) ne les propose en général pas.
 - Pour le développement : un serveur de fichiers statiques. L’exemple ci-dessous utilise Python 3.
-- Pour la mise en ligne : un hébergement statique en HTTPS (par exemple GitHub Pages).
+- Pour la mise en ligne : un hébergement statique en HTTPS (par exemple GitHub Pages). Le HTTPS est indispensable aux notifications.
 
 ## Installation
 
@@ -126,6 +127,7 @@ Aucune variable d’environnement, clé d’API ni fichier de configuration à c
 |---|---|
 | Version de l’application | `APP_VERSION` dans `index.html` |
 | Nom du cache et fichiers hors ligne | `V` et `F` dans `sw.js` |
+| Délais de rappel proposés | `O` dans `rmFields`, valeurs admises dans `RMS` (`index.html`) |
 | Nom, icônes et affichage | `manifest.webmanifest` |
 | Couleurs et dimensions | Variables CSS dans `index.html` |
 
@@ -151,6 +153,16 @@ L’anneau résume l’avancement du jour. Les cartes indiquent les échéances 
 2. Cochez le cercle pour terminer la tâche ; touchez la ligne pour la modifier ou la supprimer.
 3. Dans la vue **Projets**, créez un projet, renommez-le ou changez sa couleur.
 
+#### Heure et rappels
+
+Le formulaire de tâche propose une **heure** et un **rappel** : aucun, à l’heure, 5 min, 15 min, 1 h ou 1 jour avant. Choisir une heure sélectionne « À l’heure ». Une date est nécessaire ; sans heure, le rappel part à 09:00.
+
+- Une notification est envoyée à l’heure prévue, avec le délai avant si vous en avez choisi un, puis un signalement une heure après si la tâche n’est pas terminée.
+- Application ouverte, une bannière propose **Reporter** (10 min, 1 h, 3 h, demain) ou **Terminer**. Le report est aussi dans le formulaire de la tâche. Les notifications système offrent **Terminer** et **Reporter 1 h**.
+- Au retour dans l’application, une bannière signale les tâches expirées (au plus une fois toutes les 6 h). Une tâche du jour dont l’heure est passée compte comme en retard.
+- Terminer ou supprimer une tâche annule ses rappels et retire ses notifications.
+- Les **Réglages** permettent d’activer les notifications ; l’autorisation est aussi demandée à l’enregistrement d’une tâche avec rappel.
+
 Un nom de projet est unique et limité à 40 caractères. À la suppression, ses tâches peuvent être déplacées ou supprimées. Le dernier projet ne peut pas être supprimé.
 
 ### Notes
@@ -158,7 +170,14 @@ Un nom de projet est unique et limité à 40 caractères. À la suppression, ses
 1. Touchez **+** et écrivez en mode **Source**, **Divisé** ou **Aperçu**.
 2. La barre d’outils ajoute titres, styles, listes, cases à cocher, citations, liens, tableaux, code et séparateurs.
 3. Insérez des images JPG, PNG ou WebP. Touchez une image dans l’aperçu pour régler sa largeur (25, 50, 75 ou 100 %) et son texte alternatif.
-4. Le menu **⋯** permet de copier, dupliquer, partager, exporter en PDF (impression du navigateur) ou supprimer.
+4. Le menu **⋯** permet de copier, dupliquer, partager, exporter en PDF (impression du navigateur), déplacer vers un dossier ou supprimer.
+
+#### Dossiers
+
+- La rangée de pastilles au-dessus des notes propose **Tous**, **Non classées** et vos dossiers, avec le nombre de notes de chacun. **+ Dossier** en crée un.
+- Une note créée depuis un dossier y est rangée. Pour en changer : ouvrez la note, **⋯**, **Déplacer vers…**.
+- Sélectionnez un dossier puis **Modifier ou supprimer le dossier** pour le renommer ou le supprimer. Un nom est unique (40 caractères au plus). Supprimer un dossier ne supprime aucune note : elles passent dans **Non classées**.
+- Les notes existantes sont dans **Non classées** après la mise à jour.
 
 L’enregistrement est automatique. La première ligne sert de titre. Une note laissée vide est retirée en quittant l’éditeur. Une formule écrite entre `$$`, sur une seule ligne, est mise en forme (fractions, racines, exposants, indices, sommes, lettres grecques). Il s’agit d’une partie de LaTeX : une formule non reconnue reste affichée en texte.
 
@@ -177,16 +196,19 @@ Il n’y a pas de base de données serveur. La clé `elisitra.v1` de localStorag
 | Collection ou champ | Contenu |
 |---|---|
 | `projects` | `n` (nom), `c` (couleur) |
-| `tasks` | `id`, `t` (titre), `p` (nom du projet), `due`, `done`, `at` (date d’achèvement) |
-| `notes` | `id`, `body` (Markdown), `upd` (dernière modification) |
+| `folders` | `id`, `n` (nom) |
+| `tasks` | `id`, `t` (titre), `p` (nom du projet), `due`, `done`, `at` (date d’achèvement) ; facultatifs : `tm` (heure), `rm` (rappel en minutes avant, 0 = à l’heure), `sn` (reporté jusqu’à), `rt` (date de réglage du rappel) |
+| `notes` | `id`, `body` (Markdown), `upd` (dernière modification) ; facultatif : `f` (identifiant du dossier, absent = non classée) |
 | `events` | `id`, `t` (titre), `date`, `s` (début), `e` (fin) |
 | `onb`, `lang`, `theme` | Accueil terminé, langue, thème |
 
 Les images sont dans la base IndexedDB `elisitra-img` (magasin `i`). Une note les référence ainsi : `![texte](img:identifiant/50)`.
 
+La base IndexedDB `elisitra-rem` sert aux rappels : `s` (calendrier calculé depuis les tâches), `f` (rappels déjà envoyés) et `c` (commandes « Terminer » ou « Reporter » reçues d’une notification, appliquées à la prochaine ouverture). Elle se reconstruit à partir des tâches.
+
 ## Sécurité et données
 
-- **Local** : le code n’envoie les données à aucun serveur. Le partage d’une note passe par la fonction du système, à votre demande.
+- **Local** : le code n’envoie les données à aucun serveur. Les rappels sont des notifications locales ; aucun service de notification à distance n’est utilisé. Le partage d’une note passe par la fonction du système, à votre demande.
 - **Images distantes** : une note qui référence une image `https://` la charge depuis le site concerné.
 - **Pas de chiffrement** : les données et les fichiers de sauvegarde sont lisibles par toute personne qui y a accès.
 - **Validation** : les données chargées sont nettoyées. Si elles sont abîmées, l’application tente de conserver une copie `elisitra.v1.recovery-…`.
@@ -200,13 +222,15 @@ Dans les Réglages, **Exporter une sauvegarde** crée `e-lisitra-backup-AAAA-MM-
 
 ### Limites connues
 
+- Les rappels application fermée ne sont pas garantis : sans serveur de notifications, ils dépendent du navigateur (vérification en arrière-plan de Chrome sur Android, application installée) et peuvent arriver en retard, voire pas du tout. Application ouverte ou en arrière-plan, ils sont envoyés à l’heure ; les rappels manqués sont signalés à la réouverture. Pour des rappels ponctuels application fermée, il faudrait un serveur de notifications push.
+- Désactiver l’optimisation de batterie du navigateur améliore la fiabilité sur Android.
 - Pas de compte ni de synchronisation entre appareils.
 - Une image qui n’est plus utilisée est effacée lors d’un démarrage ultérieur, au moins 24 heures après son ajout. Les copies de secours conservent leurs images.
 - L’historique Annuler et Rétablir ne survit pas au rechargement.
 
 ## Mises à jour
 
-Version documentée : **1.2.16** (cache `elisitra-v22`). Le Service Worker interroge d’abord le réseau et utilise le cache en cas d’échec. Une nouvelle version s’active sans attendre et supprime les anciens caches `elisitra-`.
+Version documentée : **1.2.17** (cache `elisitra-v23`). Le Service Worker interroge d’abord le réseau et utilise le cache en cas d’échec. Une nouvelle version s’active sans attendre et supprime les anciens caches `elisitra-`.
 
 Pour publier une version :
 
@@ -215,7 +239,11 @@ Pour publier une version :
 3. Ajoutez à la liste `F` tout nouveau fichier nécessaire hors ligne.
 4. Vérifiez le chargement en ligne puis hors ligne.
 
-Le dépôt fourni ne contient pas de journal des modifications.
+### Historique
+
+**1.2.17** : dossiers de notes (créer, renommer, supprimer, déplacer, compteurs, « Tous » et « Non classées ») ; heure et rappels de tâches (notification à l’heure, rappel avant l’échéance, signalement des tâches expirées, report, annulation à la fin ou à la suppression, notifications en arrière-plan selon le navigateur). Données existantes conservées.
+
+Les versions antérieures ne sont pas documentées dans le dépôt.
 
 ## Contribution
 
