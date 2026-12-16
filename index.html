@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>e-lisitra</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -1049,6 +1050,7 @@ V.Notes=()=>{
  paintF();
  const N=DB.notes,bar=chips(),nm={},fc={};F().forEach(f=>{nm[f.id]=f.n;fc[f.id]=f.c});let h;
  try{if(S.nf!='all')DB.notes=N.filter(n=>S.nf=='none'?!n.f:n.f===S.nf);h=oNotes()}finally{DB.notes=N}
+ h=h.replace(/(<div class="tg" style=")[^"]*/g,'$1color:var(--ink)');
  N.forEach(n=>{if(n.f&&nm[n.f])h=h.replace(new RegExp(`(data-a="note" data-v="${n.id}"><div class="tg" style=")[^"]*(">)[^<]*`),(m,a,b)=>a+`color:color-mix(in srgb,${fc[n.f]} 75%,var(--ink))`+b+esc(nm[n.f]))});
  return h.replace('<div style="height:20px"></div>',bar+'<div style="height:4px"></div>')};
 
