@@ -62,7 +62,7 @@ Interface disponible en **français, anglais et malgache**. Thèmes **Auto, Clai
 
 ## Captures d’écran
 
-Captures réelles de la version 1.2.16, réalisées avec des données de démonstration. Elles n’ont pas encore été refaites pour les dossiers de notes et les rappels de la version 1.2.17.
+Captures réelles de la version globale, réalisées avec des données de démonstration. 
 
 <table><tr><td align="center"><img src="docs/assets/accueil.png" width="240" alt="Accueil"><br><sub>Accueil</sub></td><td align="center"><img src="docs/assets/aujourdhui.png" width="240" alt="Aujourd’hui"><br><sub>Aujourd’hui</sub></td><td align="center"><img src="docs/assets/taches.png" width="240" alt="Tâches"><br><sub>Tâches</sub></td></tr></table>
 
