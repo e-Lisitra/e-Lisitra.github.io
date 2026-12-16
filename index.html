@@ -1000,6 +1000,18 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-a="insta
 #rmb .rma{display:flex;gap:var(--sp-2);margin-top:var(--sp-3)}
 #rmb .rma button{flex:1;min-height:var(--tap);border:0;border-radius:var(--r-sm);background:var(--on);color:var(--ink);font-weight:var(--fw-b);cursor:pointer}
 #rmb .rma .x{flex:none;width:var(--tap);padding:0;display:grid;place-items:center;background:transparent;color:var(--on)}
+.nsw{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);width:100%;min-height:var(--tap);padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:var(--fs-md);font-weight:var(--fw-sb);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nsw+.rmh:empty{display:none}
+.nsw i{position:relative;flex:none;width:52px;height:32px;box-sizing:border-box;border:2px solid var(--mut);border-radius:var(--r-pill);transition:background-color .25s ease,border-color .25s ease}
+.nsw i::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:transform .25s cubic-bezier(.3,1.4,.6,1),background-color .25s ease,width .15s ease}
+.nsw:active i::after{width:24px}
+.nsw[aria-checked=true] i{background:var(--ink);border-color:var(--ink)}
+.nsw[aria-checked=true] i::after{background:var(--on);transform:translateX(20px)}
+.nsw[aria-checked=true]:active i::after{transform:translateX(16px)}
+.nsw.go i{animation:nswt .25s ease}
+.nsw.go i::after{animation:nswk .25s cubic-bezier(.3,1.4,.6,1)}
+@keyframes nswt{from{background:transparent;border-color:var(--mut)}}
+@keyframes nswk{from{transform:none;background:var(--mut)}}
 </style>
 <script>
 {
@@ -1079,6 +1091,9 @@ const takeCmds=()=>tx('c','readwrite',(t,set)=>{const s=t.objectStore('c'),g=s.g
 const regP=()=>'serviceWorker'in navigator?navigator.serviceWorker.getRegistration().catch(()=>null):Promise.resolve(null);
 const perm=()=>'Notification'in window?Notification.permission:'unsupported';
 
+/* Interrupteur Notifications : '0' = coupées par l'utilisateur */
+const NK='elisitra.notif',muted=()=>{try{return localStorage.getItem(NK)=='0'}catch{return false}};
+
 const atOf=t=>{const[h,m]=(t.tm||'09:00').split(':').map(Number),d=new Date(t.due+'T00:00');d.setHours(h,m,0,0);return d.getTime()};
 const lead=m=>m>=1440?L('1 jour','andro 1','1 day'):m>=60?'1 h':m+' min';
 const sched=()=>{
@@ -1111,7 +1126,7 @@ const sys=async es=>{const reg=await regP();if(!reg)return;
 const seen=new Set();
 const check=async()=>{
  if(!DB.onb)return;const now=Date.now(),vis=!document.hidden;
- if(!vis&&perm()!='granted')return;
+ if(!vis&&(perm()!='granted'||muted()))return;
  const fresh=[];
  for(const e of sched()){
   if(e.at>now||seen.has(e.key))continue;seen.add(e.key);
@@ -1141,11 +1156,11 @@ const applyCmds=async()=>{
 /* --- Calendrier des rappels : partagé avec le service worker via IndexedDB --- */
 let st=0,lastH=null;
 const run=async()=>{
- const list=sched(),h=JSON.stringify(list.map(e=>[e.key,e.title,e.body]));
+ const off=muted(),list=off?[]:sched(),h=JSON.stringify([off,list.map(e=>[e.key,e.title,e.body])]);
  if(bn.dataset.id&&!DB.tasks.some(t=>t.id==bn.dataset.id&&!t.done))hide(); /* tâche terminée/supprimée : bannière retirée */
  if(h===lastH)return;lastH=h;
  try{await tx('s','readwrite',t=>{t.objectStore('s').put(list,'list')})}catch{return}
- pushSync(list);
+ if(off)pushOff();else pushSync(list);
  const keys=new Set(list.map(e=>e.key));
  tx('f','readwrite',t=>{const s=t.objectStore('f'),q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return;if(!keys.has(c.key)&&Date.now()-c.value>2*864e5)c.delete();c.continue()}}).catch(()=>{});
  const reg=await regP();if(!reg)return;
@@ -1163,7 +1178,7 @@ const push={sub:null,retry:0,off:0,ok:0};
 const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 const flag=()=>{try{return localStorage.getItem(PF)=='1'}catch{return false}};
 const pushInit=async()=>{
- if(push.sub)return push.sub;if(push.off||perm()!='granted'||!location.protocol.startsWith('http'))return null;
+ if(push.sub)return push.sub;if(push.off||muted()||perm()!='granted'||!location.protocol.startsWith('http'))return null;
  const reg=await regP();if(!reg||!reg.pushManager)return null;
  try{let sub=await reg.pushManager.getSubscription();
   if(!sub){const r=await fetch(API+'/vapid');if(r.status==404){push.off=1;return null}if(!r.ok)throw 0;const{key}=await r.json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)})}
@@ -1178,10 +1193,17 @@ const pushSync=async list=>{
   if(!r.ok)throw 0;
   push.ok=1;push.retry=0;try{localStorage.setItem(PF,'1')}catch{}}
  catch{push.retry=Date.now()+3e5}};
+/* OFF : vide les rappels du serveur puis supprime l'abonnement (plus aucun envoi, même hors ligne) */
+const pushOff=async()=>{
+ const reg=await regP();if(!reg||!reg.pushManager)return;
+ try{const sub=await reg.pushManager.getSubscription();push.sub=null;push.ok=0;push.retry=0;if(!sub)return;
+  if(!muted())return;
+  const body=JSON.stringify({sub:sub.toJSON(),reminders:[]});await sub.unsubscribe();
+  await fetch(API+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true})}catch{}};
 const sync=now=>{clearTimeout(st);st=setTimeout(run,now?0:250)};
 const pushRetry=()=>{if(push.retry&&Date.now()>=push.retry&&!push.off){push.retry=0;lastH=null;sync(1)}};
 
-const ask=()=>{if(perm()!='default')return;try{const p=Notification.requestPermission();Promise.resolve(p).then(()=>{lastH=null;sync(1);if(S.edit&&S.edit.k=='set')sheet('set')})}catch{}};
+const ask=()=>{if(perm()!='default')return;try{const p=Notification.requestPermission();Promise.resolve(p).then(()=>{lastH=null;sync(1);if(perm()=='granted')flash();if(S.edit&&S.edit.k=='set')sheet('set')})}catch{}};
 window.RM={sync,ask};
 
 /* --- Formulaire de tâche : heure + rappel + report --- */
@@ -1201,10 +1223,15 @@ document.addEventListener('change',e=>{
  if(e.target.id=='f7'){const s=$('#f8');if(s&&s.value===''&&e.target.value&&!s.dataset.t)setOpt('0')}});
 const setOpt=v=>{const s=$('#f8');if(!s)return;s.value=v;document.querySelectorAll('#rmo button').forEach(b=>{const on=b.dataset.v===String(v);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})};
 
+let swOn,tipEnd=0,tipT=0;
+const paint=()=>{const b=document.querySelector('.nsw');if(!b)return;const d=document.createElement('div');d.innerHTML=rmSettings();b.setAttribute('aria-checked',d.querySelector('.nsw').getAttribute('aria-checked'));b.classList.remove('go');b.nextElementSibling.textContent=d.lastChild.textContent};
+const flash=()=>{tipEnd=Date.now()+5000;clearTimeout(tipT);tipT=setTimeout(paint,5050)};
 window.rmSettings=()=>{
- const p=perm(),lab={unsupported:L('Notifications non prises en charge','Tsy mahazaka filazana','Notifications not supported'),default:L('Activer les notifications','Alefaso ny filazana','Enable notifications'),granted:L('Notifications activées','Mandeha ny filazana','Notifications on'),denied:L('Notifications bloquées','Voasakana ny filazana','Notifications blocked')}[p],
- hint={unsupported:L('Les rappels s’affichent dans l’application.','Aseho ao anatin’ny application ny fampahatsiahivana.','Reminders show inside the app.'),default:L('Reçois un rappel quand une tâche arrive à l’heure prévue.','Mahazoa fampahatsiahivana rehefa tonga ny ora.','Get a reminder when a task reaches its time.'),granted:push.ok?L('Les rappels arrivent même application fermée. Le titre des tâches avec rappel est envoyé à ton serveur e-Lisitra pour cela.','Tonga na dia mihidy aza ny application ny fampahatsiahivana. Alefa any amin’ny serveur e-Lisitra ny lohatenin’ny asa misy fampahatsiahivana.','Reminders arrive even when the app is closed. The titles of tasks with a reminder are sent to your e-Lisitra server for this.'):L('Les rappels s’affichent à l’ouverture de l’application et en arrière-plan quand le navigateur le permet.','Aseho rehefa misokatra ny application sy ao ambadika rehefa mahazaka ny navigateur.','Reminders show when the app opens and in the background when the browser allows it.'),denied:L('Autorise les notifications dans les réglages du navigateur ou du téléphone.','Avelaho ny filazana ao amin’ny fikirakirana ny navigateur na ny findainao.','Allow notifications in your browser or phone settings.')}[p];
- return`<div class="lbl">${L('Rappels','Fampahatsiahivana','Reminders')}</div><button class="btn o" data-a="rm-perm">${p=='granted'?ic('check',16)+' ':''}${lab}</button><p class="rmh">${hint}</p>`};
+ const p=perm(),on=p=='granted'&&!muted(),anim=on&&swOn===false;swOn=on;
+ const hint={unsupported:'',default:L('Reçois un rappel quand une tâche arrive à l’heure prévue.','Mahazoa fampahatsiahivana rehefa tonga ny ora.','Get a reminder when a task reaches its time.'),granted:push.ok?L('Les rappels arrivent même application fermée. Le titre des tâches avec rappel est envoyé à ton serveur e-Lisitra pour cela.','Tonga na dia mihidy aza ny application ny fampahatsiahivana. Alefa any amin’ny serveur e-Lisitra ny lohatenin’ny asa misy fampahatsiahivana.','Reminders arrive even when the app is closed. The titles of tasks with a reminder are sent to your e-Lisitra server for this.'):'',denied:L('Autorise les notifications dans les réglages du navigateur ou du téléphone.','Avelaho ny filazana ao amin’ny fikirakirana ny navigateur na ny findainao.','Allow notifications in your browser or phone settings.')}[p];
+ const info=p=='granted'&&!on?L('Notifications désactivées. Les rappels s’affichent seulement dans l’application ouverte.','Tapaka ny filazana. Rehefa misokatra ny application ihany no miseho ny fampahatsiahivana.','Notifications off. Reminders only show while the app is open.'):hint;
+ const txt=on&&Date.now()<tipEnd?L('Les rappels s’affichent à l’ouverture de l’application et en arrière-plan quand le navigateur le permet.','Aseho rehefa misokatra ny application sy ao ambadika rehefa mahazaka ny navigateur.','Reminders show when the app opens and in the background when the browser allows it.'):info;
+ return`<div class="lbl">${L('Rappels','Fampahatsiahivana','Reminders')}</div><button type="button" class="nsw${anim?' go':''}" data-a="rm-perm" role="switch" aria-checked="${on}"><span>${L('Notifications','Filazana','Notifications')}</span><i aria-hidden="true"></i></button><p class="rmh">${txt}</p>`};
 
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,v=a.dataset.v;if(k.slice(0,3)!='rm-')return;
@@ -1219,7 +1246,11 @@ document.addEventListener('click',e=>{
    if(m=='tom'){const d=new Date();d.setDate(d.getDate()+1);d.setHours(9,0,0,0);t.sn=d.getTime()}else t.sn=Date.now()+(+m)*6e4;
    save();if(!(S.edit&&S.edit.k=='task')){sheet();rr()}toast(L('Rappel reporté','Nafindra ny fampahatsiahivana','Reminder snoozed'));break}
   case'rm-ov':hide();goLate();break;
-  case'rm-perm':{const p=perm();if(p=='default')ask();else toast(p=='granted'?L('Notifications déjà activées','Efa mandeha ny filazana','Notifications already on'):p=='denied'?L('Autorise-les dans les réglages du navigateur','Avelaho ao amin’ny fikirakirana ny navigateur','Allow them in your browser settings'):L('Non pris en charge ici','Tsy mahazaka eto','Not supported here'));break}
+  case'rm-perm':{const p=perm();
+   if(p=='granted'){try{localStorage.setItem(NK,muted()?'1':'0')}catch{}
+    lastH=null;sync(1);if(muted()){tipEnd=0;clearTimeout(tipT)}else flash();paint()}
+   else if(p=='default'){try{localStorage.removeItem(NK)}catch{}ask()}
+   else toast(p=='denied'?L('Autorise-les dans les réglages du navigateur','Avelaho ao amin’ny fikirakirana ny navigateur','Allow them in your browser settings'):L('Non pris en charge ici','Tsy mahazaka eto','Not supported here'));break}
  }},true);
 
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type=='rm-cmd')applyCmds();if(e.data&&e.data.type=='rm-check')check()});
