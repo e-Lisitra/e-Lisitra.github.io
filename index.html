@@ -260,7 +260,7 @@ const DICT={
 "Streak":["Série","Andiany"],"complete":["terminé","vita"],"best":["record","tsara indrindra"],"Completed":["Terminées","Vita"],"By project":["Par projet","Araka ny tetikasa"],"Last {n} days":["{n} derniers jours","Andro {n} farany"],
 "Search…":["Rechercher…","Hikaroka…"],"Untitled":["Sans titre","Tsy misy lohateny"],"Personal":["Personnel","Manokana"],"open":["en cours","tsy vita"],
 "New task":["Nouvelle tâche","Asa vaovao"],"Edit task":["Modifier la tâche","Hanova asa"],"What needs to be done?":["Que faut-il faire ?","Inona no tokony hatao?"],"…or create a new project":["…ou créer un nouveau projet","…na mamorona tetikasa vaovao"],
-"New event":["Nouvel événement","Hetsika vaovao"],"Edit event":["Modifier l’événement","Hanova hetsika"],"Event title":["Titre de l’événement","Lohatenin’ny hetsika"],
+"New note":["Nouvelle note","Naoty vaovao"],"New event":["Nouvel événement","Hetsika vaovao"],"Edit event":["Modifier l’événement","Hanova hetsika"],"Event title":["Titre de l’événement","Lohatenin’ny hetsika"],
 "Save":["Enregistrer","Tehirizo"],"Cancel":["Annuler","Foano"],"Delete":["Supprimer","Fafao"],"Delete this item?":["Supprimer cet élément ?","Hofafana ve ity?"],
 "Skip":["Passer","Dingano"],"Deleted":["Supprimé","Voafafa"],"Saved":["Enregistré","Voatahiry"],"Previous week":["Semaine précédente","Herinandro teo aloha"],"Next week":["Semaine suivante","Herinandro manaraka"],"Continue":["Continuer","Tohizo"],"Get started":["Commencer","Atombohy"],
 "Plan every task, project by project":["Planifie chaque tâche, projet par projet","Alamino ny asanao rehetra, isaky ny tetikasa"],
@@ -295,7 +295,7 @@ const srt=a=>[...a].sort((x,y)=>(x.due||'9')+(x.tm||'')<(y.due||'9')+(y.tm||'')?
 const flt=a=>S.q?a.filter(t=>(t.t||t.body||'').toLowerCase().includes(S.q.toLowerCase())):a;
 
 const searchBar=t=>{const L3=(f,m,e)=>LANG=='fr'?f:LANG=='mg'?m:e,ph=t=='Notes'?L3('Rechercher une note…','Hikaroka fanamarihana…','Search notes…'):L3('Rechercher une tâche…','Hikaroka asa…','Search tasks…'),sv=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;return`<div class="sbar"><button type="button" data-a="srback" aria-label="${L3('Retour','Hiverina','Back')}">${sv('M19 12H5M12 19l-7-7 7-7')}</button><input id="q" type="text" enterkeyhint="search" placeholder="${ph}" aria-label="${ph}" value="${esc(S.q)}" autocomplete="off">${S.q?`<button type="button" data-a="srclear" aria-label="${L3('Effacer','Fafao','Clear')}">${sv('M6 6l12 12M18 6 6 18')}</button>`:''}</div>`};
-const hd=(t,s,o={})=>`<div class="hd"><div><h1>${tr(t)}</h1><div class="sub">${s}</div></div><div class="acts">${o.search?`<button class="ib" data-a="srch" aria-label="${tr('Search…')}">${ic('search')}</button>`:''}${o.x||''}<button class="ib p" data-a="new" aria-label="${tr('New task')}">${ic('plus')}</button></div></div>${o.search&&S.search?searchBar(t):''}`;
+const hd=(t,s,o={})=>`<div class="hd"><div><h1>${tr(t)}</h1><div class="sub">${s}</div></div><div class="acts">${o.search?`<button class="ib" data-a="srch" aria-label="${tr('Search…')}">${ic('search')}</button>`:''}${o.x||''}<button class="ib p" data-a="new" aria-label="${tr(S.tab=='Notes'?'New note':S.tab=='Calendar'?'New event':'New task')}">${ic('plus')}</button></div></div>${o.search&&S.search?searchBar(t):''}`;
 const seg=(k,o)=>`<div class="seg">${o.map(x=>`<button class="${S.seg[k]==x?'on':''}" data-a="seg" data-v="${k}:${x}">${tr(x)}</button>`).join('')}</div>`;
 const rowH=(tt,m,done,bd,cb,rw)=>`<div class="card row ${done?'done':''}" ${rw||''}><span class="cb" ${cb||''}>${done?ic('check',12):''}</span><div><div class="tt">${esc(tt)}</div><div class="mt">${m}</div></div><span class="bd ${done?'d':late({due:bd})?'l':''}">${tr(done?'Done':late({due:bd})?'Late':'Due')}</span></div>`;
 const row=t=>rowH(t.t,`${esc(t.p)} · ${lab(t)}`,t.done,late(t)?'0000-01-01':t.due,`data-a="tog" data-v="${t.id}"`,`data-a="edit" data-v="${t.id}"`);
@@ -398,12 +398,12 @@ document.addEventListener('click',e=>{if(e.target.id=='sheet')return sheet();
   case'imp':$('#imf').click();break;
   case'exp':{NI.dump(DB).then(images=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify({...DB,images},null,1)],{type:'application/json'}));l.download='e-lisitra-backup-'+TODAY()+'-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.json';l.click();bkMark();setTimeout(()=>URL.revokeObjectURL(l.href),1e3)}).catch(()=>alert(tr('Could not save. Export a backup now.')));break}
  }});
-document.addEventListener('input',e=>{if(e.target.id=='q'){S.q=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id=='q'){const{selectionStart:a,selectionEnd:b}=e.target;S.q=e.target.value;render();const q=$('#q');if(q)q.setSelectionRange(a,b)}});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='f1')document.querySelector('[data-a=save]').click();
  if((e.key=='Enter'||e.key==' ')&&e.target.matches&&e.target.matches('[data-a][tabindex]:not(button):not(input):not(textarea):not(select)')){e.preventDefault();e.target.click()}
  if(e.key=='Escape'&&$('#sheet').classList.contains('on')){e.preventDefault();sheet()}});
 addEventListener('popstate',()=>{if($('#sheet').classList.contains('on'))sheet();else if(S.tab=='Note'){prune();S.tab='Notes';render(1)}});
-document.addEventListener('change',e=>{if(e.target.id!='imf')return;const f=e.target.files[0];if(!f)return;e.target.value='';const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result),images=d.images;delete d.images;if(!Array.isArray(d.tasks)||!Array.isArray(d.notes)||!Array.isArray(d.projects))throw 0;if(!await new Promise(ok=>NI.ask(tr('Replace current data with this backup?'),'',LANG=='fr'?'Remplacer':LANG=='mg'?'Soloina':'Replace',tr('Cancel'),()=>ok(true)).addEventListener('close',()=>ok(false))))return;const next=clean({...d,onb:1});await NI.restore(images);try{localStorage.setItem(KEY+'.before-import',JSON.stringify(DB))}catch{alert(tr('Could not save. Export a backup now.'));return}DB=next;locked=0;LANG=DB.lang||LANG;save();bkMark();applyTheme();sheet();render(1)}catch{alert(tr('Invalid backup file'))}};r.readAsText(f)});
+document.addEventListener('change',e=>{if(e.target.id!='imf')return;const f=e.target.files[0];if(!f)return;e.target.value='';const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result),images=d.images;delete d.images;if(!Array.isArray(d.tasks)||!Array.isArray(d.notes)||!Array.isArray(d.projects))throw 0;if(!await new Promise(ok=>NI.ask(tr('Replace current data with this backup?'),'',LANG=='fr'?'Remplacer':LANG=='mg'?'Soloina':'Replace',tr('Cancel'),()=>ok(true)).addEventListener('close',()=>ok(false))))return;const next=clean({...d,onb:1});await NI.restore(images);try{localStorage.setItem(KEY+'.before-import',JSON.stringify(DB))}catch{alert(tr('Could not save. Export a backup now.'));return}DB=next;locked=0;LANG=DB.lang||LANG;save();bkMark();applyTheme();sheet();render(1)}catch{alert(tr('Invalid backup file'))}};r.onerror=()=>alert(tr('Invalid backup file'));r.readAsText(f)});
 const fit=()=>$('#phone').style.setProperty('--k',Math.min(1,(innerHeight-48)/852));
 addEventListener('resize',fit);fit();applyTheme();matchMedia('(min-width:1024px)').addEventListener('change',()=>{if(!$('#sheet').classList.contains('on'))render()});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme);render(1);
 if(corrupt)alert(tr('Saved data was damaged. A recovery copy was kept.'));
@@ -688,7 +688,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a
    if(p){const o=p.n;if(o!=n){DB.tasks.forEach(t=>{if(t.p==o)t.p=n});if(S.pf==o)S.pf=n}p.n=n;p.c=PS.c}else DB.projects.push({n,c:PS.c});
    save();sheet();render();toast(tr('Saved'));break}
   case'p-view':S.pf=p.n;S.seg.tasks='List';sheet();render(1);break;
-  case'p-add':{const n=p.n;sheet('task');$('#f2').value=n;break}
+  case'p-add':{const n=p.n;sheet('task');$('#f2').remove();$('#f2b').outerHTML=pkField(n);break}
   case'p-askdel':if(DB.projects.length<2)return;PS.mode='del';draw();break;
   case'p-back':PS.mode='edit';draw();break;
   case'p-delmove':{const d=$('#pmv').value,o=p.n;DB.tasks.forEach(t=>{if(t.p==o)t.p=d});drop();break}
@@ -1363,6 +1363,35 @@ window.addEventListener('click',e=>{
  NI.ask(L('Supprimer '+n+' tâche'+(n>1?'s':'')+' ?','Hofafana ve ireo asa '+n+'?','Delete '+n+' task'+(n>1?'s':'')+'?'),L('Cette action est définitive.','Tsy azo averina izany.','This cannot be undone.'),tr('Delete'),tr('Cancel'),()=>{DB.tasks=DB.tasks.filter(t=>!ids.has(t.id));save();close();render();toast(tr('Deleted'))});
 },true);
 addEventListener('keydown',e=>{if(e.key=='Escape'&&sel&&!document.querySelector('dialog[open]'))close()});
+})();
+</script>
+<style>
+.dt{position:relative;display:block;flex:1;min-width:0;width:100%;flex-shrink:0}
+.dt input.in{-webkit-appearance:none;appearance:none;display:block;min-width:0;padding-right:44px;text-align:left;line-height:48px}
+.dt input::-webkit-date-and-time-value{text-align:left;margin:0}
+.dt input::-webkit-datetime-edit{padding:0}
+.dt input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0}
+.dt svg{position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none}
+.dt.dt-vide input::-webkit-datetime-edit{opacity:0}
+.dt.dt-vide::before{content:attr(data-ph);position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:var(--fs-input);pointer-events:none}
+</style>
+<script>
+(()=>{
+const sel='input.in[type=date],input.in[type=time]';
+const icon=d=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+(d?'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>':'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')+'</svg>';
+const sync=i=>i.parentNode.classList.toggle('dt-vide',!i.value);
+const wrap=()=>document.querySelectorAll(sel).forEach(i=>{
+ if(!i.parentNode.classList.contains('dt')){
+  const w=document.createElement('span'),d=i.type==='date';
+  w.className='dt';w.dataset.ph=d?'--/--/----':'--:--';
+  i.before(w);w.append(i);w.insertAdjacentHTML('beforeend',icon(d));
+  i.addEventListener('click',()=>{try{i.showPicker()}catch(e){}});
+ }
+ sync(i);
+});
+['input','change'].forEach(n=>document.addEventListener(n,e=>{if(e.target.matches&&e.target.matches(sel))sync(e.target)},true));
+new MutationObserver(wrap).observe(document.body,{childList:true,subtree:true});
+wrap();
 })();
 </script>
 </body>
