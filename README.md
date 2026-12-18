@@ -126,6 +126,7 @@ Aucune variable d’environnement, clé d’API ni fichier de configuration à c
 | Réglage | Emplacement |
 |---|---|
 | Version de l’application | `APP_VERSION` dans `index.html` |
+| Comptage anonyme des installations | `STATS` dans `index.html` (adresse du Worker ; vide = désactivé) |
 | Nom du cache et fichiers hors ligne | `V` et `F` dans `sw.js` |
 | Délais de rappel proposés | `O` dans `rmFields`, valeurs admises dans `RMS` (`index.html`) |
 | Nom, icônes et affichage | `manifest.webmanifest` |
@@ -208,7 +209,8 @@ La base IndexedDB `elisitra-rem` sert aux rappels : `s` (calendrier calculé dep
 
 ## Sécurité et données
 
-- **Local** : le code n’envoie les données à aucun serveur. Les rappels sont des notifications locales ; aucun service de notification à distance n’est utilisé. Le partage d’une note passe par la fonction du système, à votre demande.
+- **Local** : le code n’envoie vos données (tâches, notes, événements) à aucun serveur. Les rappels sont des notifications locales ; aucun service de notification à distance n’est utilisé. Le partage d’une note passe par la fonction du système, à votre demande.
+- **Comptage anonyme** : à chaque ouverture avec connexion, l’application envoie à un Worker Cloudflare un identifiant aléatoire (généré sur l’appareil, sans lien avec une personne) et des informations techniques : version de l’application, langue, mode (installée ou navigateur), système, navigateur et modèle de l’appareil. Le pays est déduit par Cloudflare. L’adresse IP n’est pas enregistrée dans la base. Aucune donnée personnelle (tâches, notes, événements) n’est transmise. Pour désactiver le comptage, laissez vide la constante `STATS` dans `index.html`.
 - **Images distantes** : une note qui référence une image `https://` la charge depuis le site concerné.
 - **Pas de chiffrement** : les données et les fichiers de sauvegarde sont lisibles par toute personne qui y a accès.
 - **Validation** : les données chargées sont nettoyées. Si elles sont abîmées, l’application tente de conserver une copie `elisitra.v1.recovery-…`.
@@ -230,7 +232,7 @@ Dans les Réglages, **Exporter une sauvegarde** crée `e-lisitra-backup-AAAA-MM-
 
 ## Mises à jour
 
-Version documentée : **1.2.17** (cache `elisitra-v23`). Le Service Worker interroge d’abord le réseau et utilise le cache en cas d’échec. Une nouvelle version s’active sans attendre et supprime les anciens caches `elisitra-`.
+Version documentée : **1.2.17** (cache `elisitra-v24`). Le Service Worker interroge d’abord le réseau et utilise le cache en cas d’échec. Une nouvelle version s’active sans attendre et supprime les anciens caches `elisitra-`.
 
 Pour publier une version :
 

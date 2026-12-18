@@ -1395,12 +1395,45 @@ wrap();
 })();
 </script>
 <script>
-/* Comptage anonyme des installations */
-(()=>{const STATS='https://elisitra-stats.cennarandriams.workers.dev'; /* collez ici l'adresse du Worker, ex. https://nom.compte.workers.dev */
+/* Comptage anonyme des installations (voir README, « Sécurité et données ») */
+(async()=>{const STATS='https://elisitra-stats.cennarandriams.workers.dev'; /* vide = désactivé */
 if(!STATS)return;
-try{let id=localStorage.getItem('elisitra.did');
+try{
+let id=localStorage.getItem('elisitra.did');
 if(!id){id=crypto.randomUUID();localStorage.setItem('elisitra.did',id)}
-fetch(STATS+'/api/ping',{method:'POST',body:JSON.stringify({id})}).catch(()=>{})}catch{}})();
+const ua=navigator.userAgent,uad=navigator.userAgentData,d={id};
+d.v=typeof APP_VERSION=='string'?APP_VERSION:'';
+d.mode=(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'installee':'navigateur';
+try{d.lang=JSON.parse(localStorage.getItem('elisitra.v1')||'{}').lang||''}catch{}
+if(!d.lang)d.lang=/^fr/i.test(navigator.language)?'fr':/^mg/i.test(navigator.language)?'mg':'en';
+let h={};
+try{if(uad&&uad.getHighEntropyValues)h=await uad.getHighEntropyValues(['model','platform','platformVersion'])}catch{}
+let m=(h.model||'').trim();
+if(!m){const x=/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|\)|;)/.exec(ua);if(x&&x[1]&&x[1].length>1&&x[1]!=='K')m=x[1].trim()}
+if(!m&&/iPhone/.test(ua))m='iPhone';else if(!m&&/iPad/.test(ua))m='iPad';
+d.model=m;
+let os='';
+if(/Android/i.test(ua)){const a=/Android (\d+)/.exec(ua),v=(h.platform==='Android'&&h.platformVersion)?h.platformVersion.split('.')[0]:a&&a[1];os='Android'+(v?' '+v:'')}
+else if(/iPhone|iPad|iPod/.test(ua)){const i=/OS (\d+)/.exec(ua);os='iOS'+(i?' '+i[1]:'')}
+else if(/Windows/.test(ua))os='Windows';
+else if(/Mac OS X|Macintosh/.test(ua))os='macOS';
+else if(/CrOS/.test(ua))os='Chrome OS';
+else if(/Linux/.test(ua))os='Linux';
+d.os=os;
+let nav='Autre';
+const brave=navigator.brave&&navigator.brave.isBrave?await navigator.brave.isBrave().catch(()=>false):false;
+if(brave)nav='Brave';
+else if(/FBAN|FBAV|Instagram|; wv\)/.test(ua))nav='Navigateur intégré';
+else if(/SamsungBrowser/.test(ua))nav='Samsung Internet';
+else if(/EdgA|EdgiOS|Edg\//.test(ua))nav='Edge';
+else if(/OPR\/|OPT\/|Opera/.test(ua))nav='Opera';
+else if(/Firefox|FxiOS/.test(ua))nav='Firefox';
+else if(/UCBrowser/.test(ua))nav='UC Browser';
+else if(/Chrome|CriOS/.test(ua))nav='Chrome';
+else if(/Safari/.test(ua))nav='Safari';
+d.nav=nav;
+fetch(STATS+'/api/ping',{method:'POST',body:JSON.stringify(d)}).catch(()=>{});
+}catch{}})();
 </script>
 </body>
 </html>
