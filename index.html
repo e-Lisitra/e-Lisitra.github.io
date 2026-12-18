@@ -198,7 +198,7 @@ let _tt=0;const toast=m=>{const t=$('#toast');if(!t)return;t.textContent=m;t.cla
 const P={'settings-2':'<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',proj:'<rect x="4" y="4" width="4" height="14" rx="1.2"/><rect x="10" y="4" width="4" height="9" rx="1.2"/><rect x="16" y="4" width="4" height="11" rx="1.2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',prog:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>',filt:'<path d="M4 7h16M7 12h10M10 17h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5 12 4 4 10-10"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
 const ic=(n,s=18,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const APP_VERSION='1.2.20',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
+const APP_VERSION='1.2.21',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,TODAY=()=>ymd(new Date());
 const add=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?tr('just now'):m<60?tr('{n} min ago').replace('{n}',m):m<1440?tr('{n}h ago').replace('{n}',Math.round(m/60)):tr('{n}d ago').replace('{n}',Math.round(m/1440))};
@@ -361,7 +361,7 @@ function render(top){document.documentElement.lang=LANG;const s=S.scr,k=s=='app'
  v.querySelectorAll('[data-a]:not(button):not(input):not([tabindex])').forEach(x=>{if(x.closest('.ill'))return;x.tabIndex=0;const c=x.classList.contains('cb');x.setAttribute('role',c?'checkbox':'button');if(c)x.setAttribute('aria-checked',!!x.closest('.done'))});
  const q=$('#q');if(q&&S.search){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function sheet(k,id){const e=$('#sheet');if(!k){e.classList.remove('on');S.edit=null;return}if(!e.classList.contains('on'))history.pushState(0,'');S.edit={k,id};let h;
- if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${window.installBtn?installBtn():''}${window.rmSettings?rmSettings():''}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p style="text-align:center;font-size:var(--fs-xs);color:var(--mut);margin:8px 0">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
+ if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${window.installBtn?installBtn():''}${window.rmSettings?rmSettings():''}${window.updBtn?updBtn():''}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p style="text-align:center;font-size:var(--fs-xs);color:var(--mut);margin:8px 0">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
  if(k=='task'){const t=DB.tasks.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit task':'New task')}</h2><input class="in" id="f1" placeholder="${tr('What needs to be done?')}" value="${esc(t.t||'')}" autocomplete="off">${pkField(t.p)}<input class="in" id="f3" placeholder="${tr('…or create a new project')}" autocomplete="off"><input class="in" id="f4" type="date" value="${id?t.due||'':TODAY()}">${window.rmFields?rmFields(t,id):''}`}
  else{const t=DB.events.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit event':'New event')}</h2><input class="in" id="f1" placeholder="${tr('Event title')}" value="${esc(t.t||'')}" autocomplete="off"><input class="in" id="f4" type="date" value="${t.date||S.day}"><div style="display:flex;gap:10px"><input class="in" id="f5" type="time" value="${t.s||''}"><input class="in" id="f6" type="time" value="${t.e||''}"></div>`}
  e.innerHTML=`<div>${h}<button class="btn" data-a="save">${tr('Save')}</button>${id?`<button class="btn o dg" data-a="del" data-v="${k}">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;e.classList.add('on');setTimeout(()=>$('#f1').focus(),50)}
@@ -1467,6 +1467,7 @@ const show=(v,notes)=>{
  ig.textContent=l('Ignorer cette version','Tsy raharahiana ity','Skip this version');
  go.onclick=()=>apply(go);lt.onclick=()=>close(e,v,0);ig.onclick=()=>close(e,v,1);
  ($('#phone')||document.body).append(e)};
+const nt=j=>j.notes&&(j.notes[LANG]||j.notes.fr||(typeof j.notes=='string'?j.notes:''));
 const check=async(force)=>{
  if(!navigator.onLine||(!force&&Date.now()-last<EVERY))return;last=Date.now();
  try{
@@ -1475,11 +1476,27 @@ const check=async(force)=>{
   if(cmp(APP_VERSION,v)>=0)return;
   let skipped='',later='';try{skipped=localStorage.getItem(SKIP)||'';later=sessionStorage.getItem(SKIP)||''}catch{}
   if(skipped==v||later==v)return;
-  show(v,j.notes&&(j.notes[LANG]||j.notes.fr||(typeof j.notes=='string'?j.notes:'')))
+  show(v,nt(j))
  }catch{last=0}};
 setTimeout(()=>check(true),2500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 addEventListener('online',()=>check());
+/* Bouton permanent dans les Réglages : même après « Ignorer cette version », l'utilisateur peut mettre à jour quand il veut */
+window.updBtn=()=>`<button class="btn o" data-a="upd">${l('Vérifier les mises à jour','Hamarino ny fanavaozana','Check for updates')}</button>`;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="upd"]');if(!b||b.disabled)return;
+ const t=b.textContent,back=m=>{b.textContent=m;setTimeout(()=>{b.textContent=t;b.disabled=false},2600)};
+ b.disabled=true;b.textContent='…';
+ if(!navigator.onLine)return back(l('Connexion internet requise','Mila connexion internet','Internet connection needed'));
+ try{
+  const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+  const j=await r.json(),v=j&&j.version;if(typeof v!='string'||!v)throw 0;
+  if(cmp(APP_VERSION,v)>=0)return back(l('Tu es à jour ✓ ('+APP_VERSION+')','Efa vaovao ianao ✓ ('+APP_VERSION+')','You are up to date ✓ ('+APP_VERSION+')'));
+  try{localStorage.removeItem(SKIP);sessionStorage.removeItem(SKIP)}catch{}
+  b.disabled=false;b.textContent=t;
+  document.querySelector('[data-a="sheet"]')?.click();
+  show(v,nt(j))
+ }catch{back(l('Vérification impossible','Tsy afaka nanamarina','Could not check'))}
+});
 window.checkForUpdate=()=>{try{localStorage.removeItem(SKIP);sessionStorage.removeItem(SKIP)}catch{}return check(true)};
 })();
 </script>
