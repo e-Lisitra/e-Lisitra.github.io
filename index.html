@@ -1434,36 +1434,38 @@ fetch(STATS+'/api/ping',{method:'POST',body:JSON.stringify({id,model,os,nav,mode
 }catch{}})();})();
 </script>
 <script>
-/* Alerte de mise à jour : compare APP_VERSION à version.json (serveur) */
+/* Alerte de mise à jour MANUELLE : compare APP_VERSION à version.json ; rien ne change sans clic de l'utilisateur */
 (()=>{
 if(!location.protocol.startsWith('http'))return;
-const SKIP='elisitra.upd.skip',EVERY=36e5;let last=0,busy=0;
+const SKIP='elisitra.upd.skip',EVERY=36e5,CACHE='elisitra-app',SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable-512.png'];let last=0,busy=0;
 const l=(fr,mg,en)=>LANG=='fr'?fr:LANG=='mg'?mg:en;
 const cmp=(a,b)=>{const x=String(a).split('.').map(n=>parseInt(n)||0),y=String(b).split('.').map(n=>parseInt(n)||0);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d<0?-1:1}return 0};
 const st=document.createElement('style');
-st.textContent='#upd{position:absolute;left:var(--gutter,16px);right:var(--gutter,16px);top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-radius:var(--r-md,14px);background:var(--ink,#111);color:var(--on,#fff);box-shadow:var(--sh-pop,0 8px 24px rgba(0,0,0,.25));font-size:var(--fs-sm,14px)}#upd span{flex:1;min-width:0;font-weight:600}#upd small{display:block;font-weight:400;opacity:.75}#upd button{min-height:44px;padding:0 14px;border:0;border-radius:var(--r-sm,10px);background:var(--on,#fff);color:var(--ink,#111);font:inherit;font-weight:700;cursor:pointer}#upd button.x{background:transparent;color:var(--on,#fff);width:44px;padding:0}#upd button:disabled{opacity:.6}';
+st.textContent='#upd{position:absolute;left:var(--gutter,16px);right:var(--gutter,16px);top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:var(--r-md,14px);background:var(--ink,#111);color:var(--on,#fff);box-shadow:var(--sh-pop,0 8px 24px rgba(0,0,0,.25));font-size:var(--fs-sm,14px)}#upd b{display:block}#upd small{display:block;font-weight:400;opacity:.75;margin-top:2px}#upd .a{display:flex;flex-wrap:wrap;gap:8px}#upd button{min-height:44px;padding:0 14px;border:0;border-radius:var(--r-sm,10px);background:transparent;color:var(--on,#fff);font:inherit;font-weight:600;cursor:pointer;outline:1px solid color-mix(in srgb,var(--on,#fff) 35%,transparent)}#upd button.go{background:var(--on,#fff);color:var(--ink,#111);font-weight:700;outline:0}#upd button:disabled{opacity:.6}';
 document.head.append(st);
-const apply=async b=>{if(busy)return;busy=1;b.disabled=true;b.textContent='…';
+/* Télécharge d'abord TOUS les fichiers ; le cache n'est modifié que si tout a réussi (sûr hors ligne) */
+const apply=async b=>{if(busy)return;busy=1;const t=b.textContent;b.disabled=true;b.textContent='…';
  try{
-  const regs=await (navigator.serviceWorker?navigator.serviceWorker.getRegistrations():[]);
-  await Promise.all(regs.map(r=>r.unregister()));
-  if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}
-  await fetch(location.pathname,{cache:'reload'}).catch(()=>{});
- }catch{}
+  if(!navigator.onLine)throw 0;
+  const q=u=>u+(u.includes('?')?'&':'?')+'__net='+Date.now();
+  const rs=await Promise.all(SHELL.map(u=>fetch(q(u),{cache:'reload'})));
+  if(rs.some(r=>!r.ok))throw 0;
+  const c=await caches.open(CACHE);
+  await Promise.all(SHELL.map((u,i)=>c.put(new Request(u),rs[i])));
+ }catch{busy=0;b.disabled=false;b.textContent=t;toast(l('Connexion internet requise pour mettre à jour','Mila connexion internet mba hohavaozina','Internet connection needed to update'));return}
  location.reload()};
+const close=(e,v,forever)=>{try{forever?localStorage.setItem(SKIP,v):sessionStorage.setItem(SKIP,v)}catch{}e.remove()};
 const show=(v,notes)=>{
  if(document.getElementById('upd'))return;
- const e=document.createElement('div');e.id='upd';e.setAttribute('role','alert');
- const sub=notes?'<small></small>':'';
- e.innerHTML='<span></span><button class="go"></button><button class="x" aria-label=""></button>';
- const sp=e.querySelector('span');
- sp.textContent=l('Nouvelle version '+v+' disponible','Misy dikan-teny vaovao '+v,'New version '+v+' available');
- if(notes){const s=document.createElement('small');s.textContent=notes;sp.append(s)}
- const go=e.querySelector('.go'),x=e.querySelector('.x');
+ const e=document.createElement('div');e.id='upd';e.setAttribute('role','alertdialog');
+ e.innerHTML='<div><b></b><small></small></div><div class="a"><button class="go"></button><button class="lt"></button><button class="ig"></button></div>';
+ e.querySelector('b').textContent=l('Nouvelle version '+v+' disponible','Misy dikan-teny vaovao '+v,'New version '+v+' available');
+ e.querySelector('small').textContent=(notes?notes+' · ':'')+l('Connexion internet requise.','Mila connexion internet.','Internet connection required.');
+ const go=e.querySelector('.go'),lt=e.querySelector('.lt'),ig=e.querySelector('.ig');
  go.textContent=l('Mettre à jour','Havaozina','Update');
- x.textContent='✕';x.setAttribute('aria-label',l('Plus tard','Any aoriana','Later'));
- go.onclick=()=>apply(go);
- x.onclick=()=>{try{localStorage.setItem(SKIP,v)}catch{}e.remove()};
+ lt.textContent=l('Plus tard','Any aoriana','Later');
+ ig.textContent=l('Ignorer cette version','Tsy raharahiana ity','Skip this version');
+ go.onclick=()=>apply(go);lt.onclick=()=>close(e,v,0);ig.onclick=()=>close(e,v,1);
  ($('#phone')||document.body).append(e)};
 const check=async(force)=>{
  if(!navigator.onLine||(!force&&Date.now()-last<EVERY))return;last=Date.now();
@@ -1471,14 +1473,14 @@ const check=async(force)=>{
   const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const j=await r.json(),v=j&&j.version;if(!v||typeof v!='string')return;
   if(cmp(APP_VERSION,v)>=0)return;
-  let skipped='';try{skipped=localStorage.getItem(SKIP)||''}catch{}
-  if(!force&&skipped==v)return;
+  let skipped='',later='';try{skipped=localStorage.getItem(SKIP)||'';later=sessionStorage.getItem(SKIP)||''}catch{}
+  if(skipped==v||later==v)return;
   show(v,j.notes&&(j.notes[LANG]||j.notes.fr||(typeof j.notes=='string'?j.notes:'')))
- }catch{}};
+ }catch{last=0}};
 setTimeout(()=>check(true),2500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 addEventListener('online',()=>check());
-window.checkForUpdate=()=>check(true);
+window.checkForUpdate=()=>{try{localStorage.removeItem(SKIP);sessionStorage.removeItem(SKIP)}catch{}return check(true)};
 })();
 </script>
 </body>
