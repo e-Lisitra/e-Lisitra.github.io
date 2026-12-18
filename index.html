@@ -1395,45 +1395,43 @@ wrap();
 })();
 </script>
 <script>
-/* Comptage anonyme des installations (voir README, « Sécurité et données ») */
-(async()=>{const STATS='https://elisitra-stats.cennarandriams.workers.dev'; /* vide = désactivé */
+/* Comptage anonyme des installations */
+(()=>{const STATS='https://elisitra-stats.cennarandriams.workers.dev'; /* collez ici l'adresse du Worker, ex. https://nom.compte.workers.dev */
 if(!STATS)return;
-try{
+(async()=>{try{
 let id=localStorage.getItem('elisitra.did');
 if(!id){id=crypto.randomUUID();localStorage.setItem('elisitra.did',id)}
-const ua=navigator.userAgent,uad=navigator.userAgentData,d={id};
-d.v=typeof APP_VERSION=='string'?APP_VERSION:'';
-d.mode=(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'installee':'navigateur';
-try{d.lang=JSON.parse(localStorage.getItem('elisitra.v1')||'{}').lang||''}catch{}
-if(!d.lang)d.lang=/^fr/i.test(navigator.language)?'fr':/^mg/i.test(navigator.language)?'mg':'en';
-let h={};
-try{if(uad&&uad.getHighEntropyValues)h=await uad.getHighEntropyValues(['model','platform','platformVersion'])}catch{}
-let m=(h.model||'').trim();
-if(!m){const x=/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|\)|;)/.exec(ua);if(x&&x[1]&&x[1].length>1&&x[1]!=='K')m=x[1].trim()}
-if(!m&&/iPhone/.test(ua))m='iPhone';else if(!m&&/iPad/.test(ua))m='iPad';
-d.model=m;
-let os='';
-if(/Android/i.test(ua)){const a=/Android (\d+)/.exec(ua),v=(h.platform==='Android'&&h.platformVersion)?h.platformVersion.split('.')[0]:a&&a[1];os='Android'+(v?' '+v:'')}
-else if(/iPhone|iPad|iPod/.test(ua)){const i=/OS (\d+)/.exec(ua);os='iOS'+(i?' '+i[1]:'')}
-else if(/Windows/.test(ua))os='Windows';
-else if(/Mac OS X|Macintosh/.test(ua))os='macOS';
+const ua=navigator.userAgent||'',uad=navigator.userAgentData;
+let hi={};try{if(uad&&uad.getHighEntropyValues)hi=await uad.getHighEntropyValues(['model','platformVersion'])}catch{}
+/* Système */
+let os='',pf=hi.platform||(uad&&uad.platform)||'',pv=(hi.platformVersion||'').split('.')[0];
+if(/Android/i.test(ua)){const m=ua.match(/Android[ ]([\d.]+)/);os='Android '+(pv&&pv!=='0'?pv:(m?m[1].split('.')[0]:''))}
+else if(/iPhone|iPad|iPod/.test(ua)){const m=ua.match(/OS (\d+)/);os=(/iPad/.test(ua)?'iPadOS ':'iOS ')+(m?m[1]:'')}
+else if(/Windows/i.test(ua))os='Windows'+(pf==='Windows'&&pv?(+pv>=13?' 11':' 10'):'');
 else if(/CrOS/.test(ua))os='Chrome OS';
-else if(/Linux/.test(ua))os='Linux';
-d.os=os;
-let nav='Autre';
-const brave=navigator.brave&&navigator.brave.isBrave?await navigator.brave.isBrave().catch(()=>false):false;
-if(brave)nav='Brave';
-else if(/FBAN|FBAV|Instagram|; wv\)/.test(ua))nav='Navigateur intégré';
-else if(/SamsungBrowser/.test(ua))nav='Samsung Internet';
-else if(/EdgA|EdgiOS|Edg\//.test(ua))nav='Edge';
-else if(/OPR\/|OPT\/|Opera/.test(ua))nav='Opera';
-else if(/Firefox|FxiOS/.test(ua))nav='Firefox';
-else if(/UCBrowser/.test(ua))nav='UC Browser';
-else if(/Chrome|CriOS/.test(ua))nav='Chrome';
-else if(/Safari/.test(ua))nav='Safari';
-d.nav=nav;
-fetch(STATS+'/api/ping',{method:'POST',body:JSON.stringify(d)}).catch(()=>{});
-}catch{}})();
+else if(/Mac OS X/.test(ua))os='macOS';
+else if(/Linux/i.test(ua))os='Linux';
+/* Modèle (Android) */
+let model=hi.model||'';
+if(!model){const m=ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build|[;)])/);if(m&&m[1]!=='K'&&!/^Android/i.test(m[1]))model=m[1].trim()}
+/* Navigateur */
+let nav='',m;
+if(navigator.brave&&navigator.brave.isBrave){try{if(await navigator.brave.isBrave())nav='Brave'}catch{}}
+if(!nav){
+ if((m=ua.match(/(?:Edg|EdgA|EdgiOS)\/(\d+)/)))nav='Edge '+m[1];
+ else if((m=ua.match(/(?:OPR|OPT)\/(\d+)/)))nav='Opera '+m[1];
+ else if((m=ua.match(/SamsungBrowser\/(\d+)/)))nav='Samsung Internet '+m[1];
+ else if((m=ua.match(/(?:Firefox|FxiOS)\/(\d+)/)))nav='Firefox '+m[1];
+ else if((m=ua.match(/(?:Chrome|CriOS)\/(\d+)/)))nav='Chrome '+m[1];
+ else if((m=ua.match(/Version\/(\d+).*Safari/)))nav='Safari '+m[1];
+}
+/* Mode, langue, version */
+const mode=(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'installee':'navigateur';
+let lang='';try{lang=LANG}catch{}
+if(!['fr','en','mg'].includes(lang))lang=/^fr/i.test(navigator.language)?'fr':/^mg/i.test(navigator.language)?'mg':'en';
+let v='';try{v=APP_VERSION}catch{}
+fetch(STATS+'/api/ping',{method:'POST',body:JSON.stringify({id,model,os,nav,mode,lang,v}),keepalive:true}).catch(()=>{})
+}catch{}})();})();
 </script>
 </body>
 </html>
