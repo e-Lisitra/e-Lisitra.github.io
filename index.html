@@ -1394,5 +1394,13 @@ new MutationObserver(wrap).observe(document.body,{childList:true,subtree:true});
 wrap();
 })();
 </script>
+<script>
+/* Comptage anonyme des installations */
+(()=>{const STATS='https://elisitra-stats.cennarandriams.workers.dev'; /* collez ici l'adresse du Worker, ex. https://nom.compte.workers.dev */
+if(!STATS)return;
+try{let id=localStorage.getItem('elisitra.did');
+if(!id){id=crypto.randomUUID();localStorage.setItem('elisitra.did',id)}
+fetch(STATS+'/api/ping',{method:'POST',body:JSON.stringify({id})}).catch(()=>{})}catch{}})();
+</script>
 </body>
 </html>
