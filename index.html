@@ -1437,7 +1437,7 @@ fetch(STATS+'/api/ping',{method:'POST',body:JSON.stringify({id,model,os,nav,mode
 /* Alerte de mise à jour MANUELLE : compare APP_VERSION à version.json ; rien ne change sans clic de l'utilisateur */
 (()=>{
 if(!location.protocol.startsWith('http'))return;
-const SKIP='elisitra.upd.skip',EVERY=36e5,CACHE='elisitra-app',SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable-512.png'];let last=0,busy=0,ready='';
+const SKIP='elisitra.upd.skip',EVERY=36e5,CACHE='elisitra-app-2',SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable-512.png'];let last=0,busy=0,ready='';
 const l=(fr,mg,en)=>LANG=='fr'?fr:LANG=='mg'?mg:en;
 const cmp=(a,b)=>{const x=String(a).split('.').map(n=>parseInt(n)||0),y=String(b).split('.').map(n=>parseInt(n)||0);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d<0?-1:1}return 0};
 const st=document.createElement('style');

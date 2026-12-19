@@ -1,5 +1,6 @@
 /* Mise à jour MANUELLE : l'app est servie depuis le cache et ne change que si l'utilisateur accepte (la page réécrit alors le cache). */
-const V='elisitra-app',F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable-512.png'];
+/* V = nom du cache. Le CHANGER force UNE mise à jour automatique pour tout le monde (réservé aux cas exceptionnels). Ne pas y toucher pour une version normale. */
+const V='elisitra-app-2',F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{for(const u of F){if(!await c.match(u))await c.add(new Request(u,{cache:'reload'}))}}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('elisitra-')&&x!=V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!='GET'||u.origin!=location.origin||u.pathname.endsWith('/version.json')||u.searchParams.has('__net'))return;e.respondWith(caches.open(V).then(c=>c.match(q,{ignoreSearch:q.mode=='navigate'}).then(r=>r||fetch(q).then(n=>{if(n.ok)c.put(q,n.clone());return n}).catch(()=>q.mode=='navigate'?c.match('index.html'):Response.error()))))});
