@@ -9,7 +9,7 @@
 
 <p align="center">
 
-![version](https://img.shields.io/badge/version-1.2.17-0d0d0d) ![PWA](https://img.shields.io/badge/PWA-hors_ligne-0d0d0d) ![dépendances](https://img.shields.io/badge/dépendances-aucune-0d0d0d) ![langues](https://img.shields.io/badge/langues-FR_%7C_EN_%7C_MG-0d0d0d)
+![version](https://img.shields.io/badge/version-1.2.22-0d0d0d) ![PWA](https://img.shields.io/badge/PWA-hors_ligne-0d0d0d) ![dépendances](https://img.shields.io/badge/dépendances-aucune-0d0d0d) ![langues](https://img.shields.io/badge/langues-FR_%7C_EN_%7C_MG-0d0d0d)
 
 </p>
 
@@ -56,7 +56,7 @@ Aucun compte ni serveur applicatif n’est nécessaire : les données restent da
 | Notes | Éditeur Markdown, images, annuler et rétablir, export PDF ; classement par dossiers |
 | Calendrier | Vue par semaine, événements et tâches à échéance |
 | Progression | Semaine, Mois, Semestre ; série de jours et détail par projet |
-| Réglages | Langue, thème, installation, notifications, sauvegarde et restauration |
+| Réglages | Langue, thème, installation, notifications, mises à jour, sauvegarde et restauration |
 
 Interface disponible en **français, anglais et malgache**. Thèmes **Auto, Clair et Sombre**.
 
@@ -77,7 +77,7 @@ Captures réelles de la version globale, réalisées avec des données de démon
 | HTML, CSS, JavaScript | Application complète dans `index.html`, sans framework |
 | localStorage | Tâches, projets, notes, événements et préférences |
 | IndexedDB | Fichiers des images insérées dans les notes ; calendrier des rappels partagé avec le Service Worker |
-| Service Worker et Cache API | Fonctionnement hors ligne, rappels en arrière-plan |
+| Service Worker et Cache API | Fonctionnement hors ligne, rappels en arrière-plan, mise à jour à la demande de l’utilisateur |
 | API Notifications | Rappels de tâches (avec Periodic Background Sync et Notification Triggers quand le navigateur les propose) |
 | Manifest web | Installation sur l’écran d’accueil |
 | SVG | Icônes et anneau d’avancement |
@@ -91,6 +91,7 @@ L’application n’a **aucune dépendance externe** : pas de gestionnaire de pa
 .
 ├── index.html              interface, styles, logique, logo et police
 ├── sw.js                   cache, mode hors ligne et rappels en arrière-plan
+├── version.json            dernière version publiée (lue par l’application)
 ├── manifest.webmanifest    paramètres d’installation
 ├── icon-180.png            icône Apple
 ├── icon-192.png            icône
@@ -127,7 +128,8 @@ Aucune variable d’environnement, clé d’API ni fichier de configuration à c
 |---|---|
 | Version de l’application | `APP_VERSION` dans `index.html` |
 | Comptage anonyme des installations | `STATS` dans `index.html` (adresse du Worker ; vide = désactivé) |
-| Nom du cache et fichiers hors ligne | `V` et `F` dans `sw.js` |
+| Nom du cache et fichiers hors ligne | `V` et `F` dans `sw.js` ; la même liste de fichiers existe sous le nom `SHELL` dans `index.html` |
+| Dernière version publiée et notes de version | `version.json` (`version`, `notes` en `fr`, `mg` et `en`) |
 | Délais de rappel proposés | `O` dans `rmFields`, valeurs admises dans `RMS` (`index.html`) |
 | Nom, icônes et affichage | `manifest.webmanifest` |
 | Couleurs et dimensions | Variables CSS dans `index.html` |
@@ -182,6 +184,16 @@ Un nom de projet est unique et limité à 40 caractères. À la suppression, ses
 
 L’enregistrement est automatique. La première ligne sert de titre. Une note laissée vide est retirée en quittant l’éditeur. Une formule écrite entre `$$`, sur une seule ligne, est mise en forme (fractions, racines, exposants, indices, sommes, lettres grecques). Il s’agit d’une partie de LaTeX : une formule non reconnue reste affichée en texte.
 
+### Mettre à jour l’application
+
+L’application ne se met jamais à jour sans l’accord de l’utilisateur. Quand une version plus récente est publiée, un bandeau propose trois choix :
+
+- **Mettre à jour** : télécharge la nouvelle version (connexion internet requise). Si le téléchargement échoue ou si l’appareil est hors ligne, rien ne change. Une fois terminé, l’application demande de la **quitter complètement** puis de la rouvrir ; un bouton **Quitter l’application** essaie de la fermer, sinon il faut la fermer depuis la liste des applications récentes. **Continuer** permet de poursuivre avec l’ancienne version jusqu’au prochain lancement.
+- **Plus tard** : le bandeau revient à la prochaine ouverture.
+- **Ignorer cette version** : le bandeau ne revient qu’à la version suivante.
+
+Dans les **Réglages**, **Vérifier les mises à jour** permet de relancer la vérification à tout moment, y compris après « Ignorer cette version ».
+
 ### Calendrier
 
 Naviguez par semaine et touchez un jour. **+** crée un événement avec date et, au choix, heures de début et de fin. Une fin antérieure au début est refusée.
@@ -211,6 +223,7 @@ La base IndexedDB `elisitra-rem` sert aux rappels : `s` (calendrier calculé dep
 
 - **Local** : le code n’envoie vos données (tâches, notes, événements) à aucun serveur. Les rappels sont des notifications locales ; aucun service de notification à distance n’est utilisé. Le partage d’une note passe par la fonction du système, à votre demande.
 - **Comptage anonyme** : à chaque ouverture avec connexion, l’application envoie à un Worker Cloudflare un identifiant aléatoire (généré sur l’appareil, sans lien avec une personne) et des informations techniques : version de l’application, langue, mode (installée ou navigateur), système, navigateur et modèle de l’appareil. Le pays est déduit par Cloudflare. L’adresse IP n’est pas enregistrée dans la base. Aucune donnée personnelle (tâches, notes, événements) n’est transmise. Pour désactiver le comptage, laissez vide la constante `STATS` dans `index.html`.
+- **Vérification de version** : l’application lit `version.json` sur son propre site pour savoir si une mise à jour existe. Aucune donnée n’est envoyée dans cette requête.
 - **Images distantes** : une note qui référence une image `https://` la charge depuis le site concerné.
 - **Pas de chiffrement** : les données et les fichiers de sauvegarde sont lisibles par toute personne qui y a accès.
 - **Validation** : les données chargées sont nettoyées. Si elles sont abîmées, l’application tente de conserver une copie `elisitra.v1.recovery-…`.
@@ -227,21 +240,31 @@ Dans les Réglages, **Exporter une sauvegarde** crée `e-lisitra-backup-AAAA-MM-
 - Les rappels application fermée ne sont pas garantis : sans serveur de notifications, ils dépendent du navigateur (vérification en arrière-plan de Chrome sur Android, application installée) et peuvent arriver en retard, voire pas du tout. Application ouverte ou en arrière-plan, ils sont envoyés à l’heure ; les rappels manqués sont signalés à la réouverture. Pour des rappels ponctuels application fermée, il faudrait un serveur de notifications push.
 - Désactiver l’optimisation de batterie du navigateur améliore la fiabilité sur Android.
 - Pas de compte ni de synchronisation entre appareils.
+- Une application installée ne peut pas se fermer d’elle-même : après une mise à jour, l’utilisateur doit la quitter puis la rouvrir.
 - Une image qui n’est plus utilisée est effacée lors d’un démarrage ultérieur, au moins 24 heures après son ajout. Les copies de secours conservent leurs images.
 - L’historique Annuler et Rétablir ne survit pas au rechargement.
 
 ## Mises à jour
 
-Version documentée : **1.2.17** (cache `elisitra-v24`). Le Service Worker interroge d’abord le réseau et utilise le cache en cas d’échec. Une nouvelle version s’active sans attendre et supprime les anciens caches `elisitra-`.
+Version documentée : **1.2.22** (cache `elisitra-app-2`).
+
+**Principe.** Le Service Worker sert l’application depuis le cache : le code ne change pas tant que l’utilisateur n’a pas accepté la mise à jour. L’application compare son `APP_VERSION` au numéro de `version.json` (au lancement, au retour sur l’application, au retour de la connexion, et à la demande dans les Réglages). Quand l’utilisateur accepte, la page télécharge tous les fichiers de la liste `SHELL`, et ne remplace le cache que si **tous** ont été reçus. Un échec ou l’absence de réseau laisse donc l’ancienne version intacte.
 
 Pour publier une version :
 
 1. Modifiez `APP_VERSION` dans `index.html`.
-2. Changez le nom du cache `V` dans `sw.js`.
-3. Ajoutez à la liste `F` tout nouveau fichier nécessaire hors ligne.
-4. Vérifiez le chargement en ligne puis hors ligne.
+2. Mettez le même numéro dans `version.json`, avec les notes de version (`fr`, `mg`, `en`).
+3. Ajoutez tout nouveau fichier nécessaire hors ligne à la liste `F` de `sw.js` **et** à la liste `SHELL` de `index.html`.
+4. **Ne changez pas** le nom du cache `V` dans `sw.js` pour une version normale.
+5. Publiez ensemble `index.html`, `sw.js` et `version.json`, puis vérifiez en ligne et hors ligne. Publier `version.json` avant `index.html` ferait proposer une mise à jour qui ne change rien.
+
+**Mise à jour forcée.** Changer le nom du cache `V` oblige le navigateur à retélécharger tous les fichiers une fois, sans demander : tous les appareils passent à la version publiée à leur prochaine ouverture avec internet, et prennent effet au lancement suivant. À réserver aux cas exceptionnels (correctif urgent, changement de système de mise à jour). Si `V` change, mettez aussi à jour la constante `CACHE` du script de mise à jour dans `index.html`.
 
 ### Historique
+
+**1.2.22** : mise à jour contrôlée par l’utilisateur (bandeau avec **Mettre à jour**, **Plus tard** et **Ignorer cette version**, bouton **Vérifier les mises à jour** dans les Réglages, téléchargement sans risque hors ligne, demande de quitter l’application une fois la mise à jour prête, fichier `version.json`). Cette version a été diffusée en mise à jour automatique unique, pour que tous les appareils reçoivent le nouveau système. Données existantes conservées.
+
+**1.2.18 à 1.2.21** : non détaillées dans le dépôt.
 
 **1.2.17** : dossiers de notes (créer, renommer, supprimer, déplacer, compteurs, « Tous » et « Non classées ») ; heure et rappels de tâches (notification à l’heure, rappel avant l’échéance, signalement des tâches expirées, report, annulation à la fin ou à la suppression, notifications en arrière-plan selon le navigateur). Données existantes conservées.
 
