@@ -198,7 +198,7 @@ let _tt=0;const toast=m=>{const t=$('#toast');if(!t)return;t.textContent=m;t.cla
 const P={'settings-2':'<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',proj:'<rect x="4" y="4" width="4" height="14" rx="1.2"/><rect x="10" y="4" width="4" height="9" rx="1.2"/><rect x="16" y="4" width="4" height="11" rx="1.2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',prog:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>',filt:'<path d="M4 7h16M7 12h10M10 17h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5 12 4 4 10-10"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
 const ic=(n,s=18,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const APP_VERSION='1.2.23',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
+const APP_VERSION='1.2.24',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,TODAY=()=>ymd(new Date());
 const add=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?tr('just now'):m<60?tr('{n} min ago').replace('{n}',m):m<1440?tr('{n}h ago').replace('{n}',Math.round(m/60)):tr('{n}d ago').replace('{n}',Math.round(m/1440))};
@@ -361,7 +361,7 @@ function render(top){document.documentElement.lang=LANG;const s=S.scr,k=s=='app'
  v.querySelectorAll('[data-a]:not(button):not(input):not([tabindex])').forEach(x=>{if(x.closest('.ill'))return;x.tabIndex=0;const c=x.classList.contains('cb');x.setAttribute('role',c?'checkbox':'button');if(c)x.setAttribute('aria-checked',!!x.closest('.done'))});
  const q=$('#q');if(q&&S.search){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function sheet(k,id){const e=$('#sheet');if(!k){e.classList.remove('on');S.edit=null;return}if(!e.classList.contains('on'))history.pushState(0,'');S.edit={k,id};let h;
- if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${window.installBtn?installBtn():''}${window.rmSettings?rmSettings():''}${window.updBtn?updBtn():''}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p style="text-align:center;font-size:var(--fs-xs);color:var(--mut);margin:8px 0">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
+ if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${window.installBtn?installBtn():''}${window.rmSettings?rmSettings():''}${window.updBtn?updBtn():''}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p class="ver">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
  if(k=='task'){const t=DB.tasks.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit task':'New task')}</h2><input class="in" id="f1" placeholder="${tr('What needs to be done?')}" value="${esc(t.t||'')}" autocomplete="off">${pkField(t.p)}<input class="in" id="f3" placeholder="${tr('…or create a new project')}" autocomplete="off"><input class="in" id="f4" type="date" value="${id?t.due||'':TODAY()}">${window.rmFields?rmFields(t,id):''}`}
  else{const t=DB.events.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit event':'New event')}</h2><input class="in" id="f1" placeholder="${tr('Event title')}" value="${esc(t.t||'')}" autocomplete="off"><input class="in" id="f4" type="date" value="${t.date||S.day}"><div style="display:flex;gap:10px"><input class="in" id="f5" type="time" value="${t.s||''}"><input class="in" id="f6" type="time" value="${t.e||''}"></div>`}
  e.innerHTML=`<div>${h}<button class="btn" data-a="save">${tr('Save')}</button>${id?`<button class="btn o dg" data-a="del" data-v="${k}">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;e.classList.add('on');setTimeout(()=>$('#f1').focus(),50)}
@@ -601,7 +601,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});}
 .sw button:active{transform:scale(.92)}
 .sw button.on{box-shadow:0 0 0 2.5px var(--ink);transform:scale(1.1)}
 .pact{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pact .btn{height:46px;font-size:var(--fs-sm)}
+.pact .btn{height:46px;font-size:var(--fs-sm);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}.pact .btn svg{flex:none;color:var(--mut)}.pact .btn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg.rl{margin:0 0 4px}.seg.rl button:first-child{flex:1.6}
+.pwf{position:relative}.pwf .in{display:block;padding-right:48px}
+.pwt{position:absolute;right:4px;top:4px;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;color:var(--mut);-webkit-tap-highlight-color:transparent}.pwt:active{background:var(--fill)}.pwt[aria-pressed=true]{color:var(--ink)}
+.perr.fe{min-height:0;margin:0;max-height:0;opacity:0;overflow:hidden;text-align:left;transition:max-height .2s ease,opacity .2s ease,margin .2s ease}.perr.fe.on{max-height:48px;opacity:1;margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){.perr.fe{transition:none}}
+.sw button[data-a=p-col]{position:relative;transition:box-shadow .28s ease,transform .3s cubic-bezier(.3,1.6,.6,1)}.sw button[data-a=p-col]:active{transform:scale(.92)}.sw button[data-a=p-col].on{transform:scale(1.05);box-shadow:0 0 0 2px var(--c)}.sw button[data-a=p-col]::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;border-radius:1px;filter:drop-shadow(0 0 1px rgba(0,0,0,.35));opacity:0;transform:translate(-50%,-62%) rotate(45deg) scale(0);transition:transform .3s cubic-bezier(.3,1.6,.6,1),opacity .18s ease}.sw button[data-a=p-col].on::after{opacity:1;transform:translate(-50%,-62%) rotate(45deg) scale(1)}.sw button[data-a=p-col][data-v="#fcc400"]::after{border-color:#1a1a1a;filter:none}@media(prefers-reduced-motion:reduce){.sw button[data-a=p-col],.sw button[data-a=p-col]::after{transition:none}}
 .btn.pd{color:var(--bad)}
 .pdesc{font-size:var(--fs-sm);line-height:1.45;color:var(--mut)}
 /* Responsive */
@@ -640,6 +646,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 const L=(fr,mg,en)=>LANG=='fr'?fr:LANG=='mg'?mg:en;
 const PAL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574','#0e7090','#d92d20','#fcc400'];
 S.pf='';
+Object.assign(P,{listchecks:'<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>'});
 let PS=null;
 const stat=p=>{const a=DB.tasks.filter(t=>t.p==p.n),d=a.filter(t=>t.done).length;return{n:a.length,d,l:a.filter(late).length,v:a.length?Math.round(d/a.length*100):0}};
 const pcard=(p,i)=>{const z=stat(p);return `<div class="card pc" data-a="p-open" data-v="${i}"><div><span class="pnm"><u class="pdot" style="background:${p.c}"></u>${esc(p.n)}</span><b>${z.v}%</b></div><p>${tr('{d} of {n} tasks').replace('{d}',z.d).replace('{n}',z.n)}${z.l?' · '+z.l+' '+tr('Late').toLowerCase():''}</p><div class="bar"><i style="width:${z.v}%;background:${p.c}"></i></div></div>`};
@@ -660,8 +667,8 @@ function draw(){const e=$('#sheet'),i=PS.i,p=i>=0?DB.projects[i]:null;let h;
  if(PS.mode=='del'){const z=stat(p),o=DB.projects.filter((_,j)=>j!=i);
   h=`<span class="ndi">${NI.icon('del')}</span><h2>${L('Supprimer','Hofafana','Delete')} « ${esc(p.n)} » ?</h2><p class="pdesc">${pn(z.n,'task')}</p>`+(z.n?`<div class="lbl">${L('Déplacer les tâches vers','Afindrao any amin’ny','Move tasks to')}</div>${pkField(o[0].n,'pmv',p.n)}<button class="btn" data-a="p-delmove">${L('Déplacer puis supprimer le projet','Afindrao dia fafao ny tetikasa','Move tasks, then delete project')}</button><button class="btn o dg pd" data-a="p-delall">${L('Supprimer le projet et ses tâches','Fafao ny tetikasa sy ny asa','Delete project and its tasks')}</button><p class="pdesc">${L('Les tâches terminées disparaîtront aussi des statistiques de progression.','Hesorina amin’ny antontan’isan’ny fandrosoana koa ny asa vita.','Completed tasks will also disappear from the progress statistics.')}</p>`:`<button class="btn o dg pd" data-a="p-delall">${tr('Delete')}</button>`)+`<button class="btn o" data-a="p-back">${L('Retour','Hiverina','Back')}</button>`;
  }else{
-  h=`<h2>${p?L('Projet','Tetikasa','Project'):L('Nouveau projet','Tetikasa vaovao','New project')}</h2><div class="lbl">${L('Nom','Anarana','Name')}</div><input class="in" id="pf1" maxlength="40" autocomplete="off" value="${p?esc(p.n):''}" placeholder="${L('Nom du projet','Anaran’ny tetikasa','Project name')}"><div class="lbl">${L('Couleur','Loko','Color')}</div><div class="sw">${PAL.map(c=>`<button class="${c==PS.c?'on':''}" style="--c:${c}" data-a="p-col" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>`
-  +(p?`<div class="pact"><button class="btn o" data-a="p-view">${L('Voir les tâches','Hijery ny asa','View tasks')}</button><button class="btn o" data-a="p-add">${L('Ajouter une tâche','Hanampy asa','Add a task')}</button></div>`:'')
+  h=`<h2>${p?L('Projet','Tetikasa','Project'):L('Nouveau projet','Tetikasa vaovao','New project')}</h2><div class="lbl">${L('Nom','Anarana','Name')}</div><input class="in" id="pf1" maxlength="40" autocomplete="off" value="${p?esc(p.n):''}" placeholder="${L('Nom du projet','Anaran’ny tetikasa','Project name')}"><div class="lbl">${L('Couleur','Loko','Color')}</div><div class="sw">${PAL.map(c=>`<button class="${c==PS.c?'on':''}" style="--c:${c}" data-a="p-col" data-v="${c}" aria-pressed="${c==PS.c}" aria-label="${c}"></button>`).join('')}</div>`
+  +(p?`<div class="pact"><button class="btn o" data-a="p-view">${ic('listchecks',16)}<span>${L('Voir les tâches','Hijery ny asa','View tasks')}</span></button><button class="btn o" data-a="p-add">${ic('plus',16)}<span>${L('Ajouter une tâche','Hanampy asa','Add a task')}</span></button></div>`:'')
   +`<button class="btn" data-a="p-save">${tr('Save')}</button>`
   +(p?`<button class="btn o dg pd" data-a="p-askdel" ${DB.projects.length<2?'disabled':''}>${tr('Delete')}</button>`:'')
   +`<button class="btn o" data-a="sheet">${tr('Cancel')}</button>`}
@@ -682,7 +689,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a
  switch(k){
   case'p-open':psheet(+v);break;
   case'p-unf':S.pf='';render();break;
-  case'p-col':PS.c=v;document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));break;
+  case'p-col':PS.c=v;document.querySelectorAll('.sw button').forEach(b=>{const on=b.dataset.v==v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});break;
   case'p-save':{const f=$('#pf1'),n=f.value.trim().slice(0,40);if(!n){f.focus();return}
    if(DB.projects.some((x,j)=>j!=PS.i&&x.n.toLowerCase()==n.toLowerCase())){toast(L('Ce nom existe déjà.','Efa misy io anarana io.','That name already exists.'));return}
    if(p){const o=p.n;if(o!=n){DB.tasks.forEach(t=>{if(t.p==o)t.p=n});if(S.pf==o)S.pf=n}p.n=n;p.c=PS.c}else DB.projects.push({n,c:PS.c});
@@ -980,7 +987,12 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;setTimeout((
 addEventListener('appinstalled',()=>{evt=null;box&&box.close()});
 if(ios)setTimeout(()=>invite(),1500);
 /* Bouton permanent dans les Réglages */
-window.installBtn=()=>installed()?'':`<button class="btn o" data-a="install">${L('Installer l’application','Apetraho ny application','Install the app')}</button>`;
+Object.assign(P,{download:'<path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/>'});
+/* Réglages : bouton Installer, interrupteur Notifications et numéro de version affinés (style seulement) */
+{const st=document.createElement('style');st.textContent='.btn.ibtn{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0}.btn.ibtn svg{flex:none;color:var(--mut);transition:transform .2s ease}.btn.ibtn:active svg{transform:translateY(2px)}'
+ +'.nsw i{background:var(--fill);border-color:var(--line);transition:background-color .3s ease,border-color .3s ease,box-shadow .3s ease}.nsw i::after{box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .34s cubic-bezier(.2,.9,.3,1.15),background-color .25s ease,width .18s ease,box-shadow .25s ease}.nsw[aria-checked=true] i{background:var(--ink);border-color:var(--ink)}.nsw:focus-visible{outline:none}.nsw:focus-visible i{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 22%,transparent)}'
+ +'.ver{margin:8px 0 4px;text-align:center;font-size:calc(var(--fs-xs) - 1px);letter-spacing:.03em;font-variant-numeric:tabular-nums;color:var(--mut);opacity:.55}';document.head.appendChild(st)}
+window.installBtn=()=>installed()?'':`<button class="btn o ibtn" data-a="install">${ic('download',18)}<span>${L('Installer l’application','Apetraho ny application','Install the app')}</span></button>`;
 document.addEventListener('click',async e=>{if(!e.target.closest('[data-a="install"]'))return;if(evt){const v=evt;evt=null;await v.prompt()}else invite(true)});
 }
 </script>
@@ -988,6 +1000,13 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-a="insta
 /* ===== 1.2.17 · Dossiers de notes + rappels de tâches (mêmes tokens que le reste de l'app) ===== */
 .fdr{display:flex;gap:var(--sp-2);margin:0 0 var(--sp-3);padding:2px var(--gutter);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .fdr::-webkit-scrollbar{display:none}
+.fdr{--ml:0px;--mr:0px;scroll-snap-type:x proximity;scroll-padding-inline:var(--gutter);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--ml),#000 calc(100% - var(--mr)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--ml),#000 calc(100% - var(--mr)),transparent 100%)}
+.fdr[data-l="1"]{--ml:28px}.fdr[data-r="1"]{--mr:28px}
+.fdr .fdc{scroll-snap-align:start}
+.es.nt{gap:6px;padding:48px 40px}
+.es.nt span{width:64px;height:64px;border-radius:var(--r-xl);border:1px solid var(--line);margin-bottom:8px}
+.es.nt .est{font-size:var(--fs-md);font-weight:var(--fw-sb);color:var(--ink)}
+.es.nt .ess{font-size:var(--fs-sm);color:var(--mut)}
 .fdc{flex:none;display:inline-flex;align-items:center;gap:var(--sp-2);height:40px;max-width:220px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--sf);color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-sb);white-space:nowrap}
 .fdc span{overflow:hidden;text-overflow:ellipsis}
 .fdc b{font-size:var(--fs-xs);font-weight:var(--fw-m);color:var(--mut)}
@@ -996,7 +1015,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-a="insta
 .fdc.add{color:var(--mut);border-style:dashed}
 .fdc svg{flex:none}
 .fdh{display:flex;justify-content:flex-end;margin:-4px var(--gutter) var(--sp-2)}
-.fdh button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:var(--fw-sb);cursor:pointer;position:relative}
+.fdh button{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 12px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:var(--fw-sb);cursor:pointer;position:relative}
 .fdh button::after{content:"";position:absolute;inset:-6px 0}
 .fdh button:active{background:color-mix(in srgb,var(--ink) 18%,transparent)}
 .fo button svg{flex:none}
@@ -1040,6 +1059,10 @@ S.hu=0;
 const isHF=id=>F().some(f=>f.id===id&&f.h);
 const hidN=n=>!!n.f&&isHF(n.f);
 const vis=()=>F().filter(f=>!f.h||S.hu);
+/* 1.2.24 · État réel de protection d'un dossier : masqué = f.h ; verrouillé = code actif (DB.hp) qui protège un dossier masqué. Un dossier visible n'est jamais présenté comme protégé. */
+const pState=f=>{const h=!!(f&&f.h);return{h,k:h&&!!DB.hp}};
+const pLabel=f=>{const s=pState(f);return s.h&&s.k?L('Masqué &amp; verrouillé','Miafina &amp; voakatona','Hidden &amp; Locked'):s.k?L('Verrouillé','Voakatona','Locked'):s.h?L('Masqué','Miafina','Hidden'):''};
+const pIcon=f=>pState(f).k?'shieldlock':'shield';
 const hh=async s=>{const t='elisitra|'+s;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return'x'+h}};
 /* Couleur propre à chaque dossier : palette de la charte, la moins utilisée d'abord */
 const FPAL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574','#0e7090','#d92d20','#fcc400'];
@@ -1055,8 +1078,8 @@ window.FD={cur:()=>typeof S.nf=='number'?S.nf:0};
 
 const chip=(v,lab,n,c,x)=>{const on=S.nf===v;return`<button class="fdc${on?' on':''}" data-a="fd-sel" data-v="${v}" aria-pressed="${on}">${c?dot(c):''}${x||''}<span>${lab}</span><b>${n}</b></button>`};
 const chips=()=>{
- const sel=typeof S.nf=='number'?vis().find(f=>f.id===S.nf):null,hb=F().some(f=>f.h)?(S.hu?`<button class="fdc" data-a="fd-lock">${ic('lock',16)}<span>${L('Verrouiller','Hikatona','Lock')}</span></button>`:`<button class="fdc" data-a="fd-unlock">${ic('eyeoff',16)}<span>${L('Masqués','Miafina','Hidden')}</span></button>`):'';
- return`<div class="fdr" role="group" aria-label="${L('Dossiers','Lahatahiry','Folders')}">${chip('all',L('Tous','Rehetra','All'),DB.notes.filter(n=>!hidN(n)).length)}${chip('none',L('Non classées','Tsy voasokajy','Unfiled'),cnt('none'))}${vis().map(f=>chip(f.id,esc(f.n),cnt(f.id),f.c,f.h?ic('eyeoff',14):'')).join('')}${hb}<button class="fdc add" data-a="fd-new">${ic('plus',16)}<span>${L('Dossier','Lahatahiry','Folder')}</span></button></div>`
+ const sel=typeof S.nf=='number'?vis().find(f=>f.id===S.nf):null,hb=F().some(f=>f.h)?(S.hu?`<button class="fdc" data-a="fd-lock">${ic('lock',16)}<span>${DB.hp?L('Reverrouiller','Hikatona indray','Relock'):L('Masquer à nouveau','Afeno indray','Hide again')}</span></button>`:`<button class="fdc" data-a="fd-unlock">${ic('eyeoff',16)}<span>${L('Masqués','Miafina','Hidden')}</span></button>`):'';
+ return`<div class="fdr" role="group" aria-label="${L('Dossiers','Lahatahiry','Folders')}">${chip('all',L('Tous','Rehetra','All'),DB.notes.filter(n=>!hidN(n)).length)}${chip('none',L('Non classées','Tsy voasokajy','Unfiled'),cnt('none'))}${vis().map(f=>chip(f.id,esc(f.n),cnt(f.id),f.c,f.h?`<span class="fdp">${ic(pState(f).k?'shieldlock':'eyeoff',16)}</span>`:'')).join('')}${hb}<button class="fdc add" data-a="fd-new">${ic('plus',16)}<span>${L('Dossier','Lahatahiry','Folder')}</span></button></div>`
  +(sel?`<div class="fdh"><button data-a="fd-edit" data-v="${sel.id}">${ic('settings-2',14)}<span>${L('Gérer le dossier','Tantano ny lahatahiry','Manage folder')}</span></button></div>`:'')};
 
 const oNotes=V.Notes;
@@ -1068,7 +1091,15 @@ V.Notes=()=>{
  if(S.nf=='all'&&!nv&&!S.q&&N.some(hidN))h=h.replace(tr('No notes yet. Tap + to write one.'),L('Toutes tes notes sont dans des dossiers masqués.','Ao anaty lahatahiry miafina ny fanamarihana rehetra.','All your notes are in hidden folders.'));
  h=h.replace(/(<div class="tg" style=")[^"]*/g,'$1color:var(--ink)');
  N.forEach(n=>{if(n.f&&nm[n.f])h=h.replace(new RegExp(`(data-a="note" data-v="${n.id}"><div class="tg" style=")[^"]*(">)[^<]*`),(m,a,b)=>a+`color:color-mix(in srgb,${fc[n.f]} 75%,var(--ink))`+b+esc(nm[n.f]))});
+ h=h.replace(/<div class="es"><span>(.*?)<\/span><p>(.*?)<\/p><\/div>/,(m,i,t)=>{const k=t.search(/\.\s+\S/),a=k>0?t.slice(0,k):t.replace(/\.$/,''),b=k>0?t.slice(k+1).trim():'';return`<div class="es nt"><span>${i.replace('width="22" height="22"','width="28" height="28"')}</span><p class="est">${a}</p>${b?`<p class="ess">${b}</p>`:''}</div>`});
  return h.replace('<div style="height:20px"></div>',bar+'<div style="height:4px"></div>')};
+
+/* 1.2.24 · Notes : capsules de dossiers. Le défilement est conservé d'un rendu à l'autre, le dossier choisi reste visible, et un fondu discret signale les dossiers hors écran. */
+const fdrEdge=r=>{r.dataset.l=r.scrollLeft>2?1:0;r.dataset.r=r.scrollLeft+r.clientWidth<r.scrollWidth-2?1:0};
+const fdrFix=x=>{const r=document.querySelector('.fdr');if(!r)return;r.scrollLeft=x;const on=r.querySelector('.fdc.on');if(on){const c=on.getBoundingClientRect(),b=r.getBoundingClientRect(),g=32;if(c.left<b.left+g)r.scrollLeft-=b.left+g-c.left;else if(c.right>b.right-g)r.scrollLeft+=c.right-(b.right-g)}fdrEdge(r)};
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('fdr'))fdrEdge(t)},true);
+addEventListener('resize',()=>{const r=document.querySelector('.fdr');if(r)fdrEdge(r)});
+{const _r=render;render=function(top){const o=document.querySelector('.fdr'),x=o?o.scrollLeft:0,r=_r.apply(this,arguments);fdrFix(x);return r}}
 
 const oNote=V.Note;
 V.Note=()=>oNote().replace('<hr><button class="dg" data-a="del" data-v="note">',`<button data-a="fd-move" aria-label="${L('Déplacer vers un dossier','Afindrao any amin’ny lahatahiry','Move to folder')}" title="${L('Déplacer vers un dossier','Afindrao any amin’ny lahatahiry','Move to folder')}">${ic('folder')}<span>${L('Déplacer vers…','Afindrao any amin’ny…','Move to…')}</span></button><hr><button class="dg" data-a="del" data-v="note">`);
@@ -1084,7 +1115,7 @@ function fsheet(id){
  const e=$('#sheet'),f=id?F().find(x=>x.id===id):null;if(id&&!f)return;
  if(!e.classList.contains('on'))history.pushState(0,'');
  S.edit={k:'folder',id:id||0};pickC=f?f.c:'';
- e.innerHTML=`<div><h2>${f?L('Dossier','Lahatahiry','Folder'):L('Nouveau dossier','Lahatahiry vaovao','New folder')}</h2><div class="lbl">${L('Nom','Anarana','Name')}</div><input class="in" id="fdn" maxlength="40" autocomplete="off" value="${f?esc(f.n):''}" placeholder="${L('Nom du dossier','Anaran’ny lahatahiry','Folder name')}">${f?`<div class="lbl">${L('Couleur','Loko','Color')}</div><div class="sw">${FPAL.map((c,i)=>`<button type="button" class="${c===pickC?'on':''}" data-a="fd-col" data-v="${c}" style="--c:${c}" aria-pressed="${c===pickC}" aria-label="${L('Couleur','Loko','Color')} ${i+1}"></button>`).join('')}</div><button class="btn o" data-a="fd-notes">${L('Ajouter ou retirer des notes','Hanampy na hanala fanamarihana','Add or remove notes')}</button><div class="lbl">${L('Confidentialité','Tsiambaratelo','Privacy')}</div><button class="btn o" data-a="fd-hide">${f.h?L('Rendre ce dossier visible','Aseho ity lahatahiry ity','Make this folder visible'):L('Masquer ce dossier','Afeno ity lahatahiry ity','Hide this folder')}</button><button class="btn o" data-a="fd-pin">${L('Code et verrouillage','Kaody sy fanidiana','Code and locking')}</button>`:''}<button class="btn" data-a="fd-save">${tr('Save')}</button>${f?`<button class="btn o dg pd" data-a="fd-askdel">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;
+ e.innerHTML=`<div><h2>${f?L('Dossier','Lahatahiry','Folder'):L('Nouveau dossier','Lahatahiry vaovao','New folder')}</h2><div class="lbl">${L('Nom','Anarana','Name')}</div><input class="in" id="fdn" maxlength="40" autocomplete="off" value="${f?esc(f.n):''}" placeholder="${L('Nom du dossier','Anaran’ny lahatahiry','Folder name')}">${f?`<div class="lbl">${L('Couleur','Loko','Color')}</div><div class="sw">${FPAL.map((c,i)=>`<button type="button" class="${c===pickC?'on':''}" data-a="fd-col" data-v="${c}" style="--c:${c}" aria-pressed="${c===pickC}" aria-label="${L('Couleur','Loko','Color')} ${i+1}"></button>`).join('')}</div><button class="btn o prow" data-a="fd-notes">${ic('notes',18)}<span class="pl">${L('Ajouter ou retirer des notes','Hanampy na hanala fanamarihana','Add or remove notes')}</span></button><button class="btn o prow" data-a="fd-priv" data-v="${f.id}" aria-label="${L('Confidentialité','Tsiambaratelo','Privacy')}${pLabel(f)?' · '+pLabel(f).replace(/&amp;/g,'&'):''}">${ic(pIcon(f),20)}<span class="pl pw">${L('Confidentialité','Tsiambaratelo','Privacy')}${pLabel(f)?`<span class="pst"><i class="psp">·</i>${pLabel(f)}</span>`:''}</span></button>`:''}<button class="btn" data-a="fd-save">${tr('Save')}</button>${f?`<button class="btn o dg pd" data-a="fd-askdel">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;
  e.classList.add('on');if(!f)setTimeout(()=>{const i=$('#fdn');if(i){i.focus();i.select()}},50)}
 
 /* ---- Sécurité des dossiers masqués : essais limités, erreurs dans la feuille, points de saisie, reverrouillage ---- */
@@ -1094,17 +1125,29 @@ const lkGet=()=>{try{return JSON.parse(localStorage.getItem(LK))||{n:0,u:0}}catc
 const lkSet=o=>{try{localStorage.setItem(LK,JSON.stringify(o))}catch{}};
 const waitS=()=>Math.max(0,Math.ceil((lkGet().u-Date.now())/1000));
 /* 'ok' | 'bad' | 'wait' : 5 échecs → blocage 30 s, puis 60 s, 120 s… (max 5 min), conservé même si l'app est fermée */
-const chkCode=async c=>{if(waitS())return'wait';if((await hh(c))===DB.hp){lkSet({n:0,u:0});return'ok'}
+const chkCode=async c=>{if(waitS())return'wait';if(await vfy(c)){lkSet({n:0,u:0});await upg(c);return'ok'}
  const o=lkGet();o.n++;if(o.n%5==0)o.u=Date.now()+Math.min(300,30*2**(o.n/5-1))*1000;lkSet(o);return'bad'};
+/* Code : PBKDF2-SHA-256 (150 000 tours) + sel aléatoire (DB.hs). Les anciens codes (SHA-256 simple) restent valables et sont migrés à la prochaine saisie correcte. */
+const rs=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return[...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const hk=async(c,salt)=>{try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveBits']),
+ b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('elisitra|'+salt),iterations:150000},k,256);
+ return'p:'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{return null}};
+const vfy=async c=>DB.hs?(await hk(c,DB.hs))===DB.hp:(await hh(c))===DB.hp;
+const upg=async c=>{if(DB.hs||!DB.hp)return;try{const t=rs(),k=await hk(c,t);if(k){DB.hs=t;DB.hp=k;save()}}catch{}};
+const setCode=async a=>{try{const t=rs(),k=await hk(a,t);if(k){DB.hs=t;DB.hp=k;return}}catch{}delete DB.hs;DB.hp=await hh(a)};
 let hAct=Date.now(),hLt=0,hBusy=0;
-const pinErr=m=>{const p=$('#perr');if(p){p.textContent=m;delete p.dataset.w}else toast(m)};
+const pinErr=(m,id)=>{const p=$('#'+(id||'perr'));if(p){p.textContent=m;if(p.classList.contains('fe')){p.classList.toggle('on',!!m);const i=p.parentNode.querySelector('input');if(i)i.setAttribute('aria-invalid',!!m)}delete p.dataset.w}else if(m)toast(m)};
+/* 1.2.24 · Afficher/masquer le code : le champ repasse toujours en masqué quand l'app passe en arrière-plan */
+const peekSet=(b,on)=>{b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?L('Masquer le code','Afeno ny kaody','Hide the code'):L('Afficher le code','Asehoy ny kaody','Show the code'));b.innerHTML=ic(on?'eyeoff':'eye',18)};
+const peekOff=()=>document.querySelectorAll('.pwf input').forEach(i=>{if(i.type!='password'){i.type='password';const b=i.parentNode.querySelector('.pwt');if(b)peekSet(b,false)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)peekOff()});
 const lockUI=()=>{clearInterval(hLt);
  const upd=()=>{const p=$('#perr');if(!p){clearInterval(hLt);return}
   const s=waitS(),dis=s>0;
   ['pcu','pc0'].forEach(id=>{const x=$('#'+id);if(x){const was=x.disabled;x.disabled=dis;if(was&&!dis)x.focus()}});
   document.querySelectorAll('[data-a=fd-unlockgo],[data-a=fd-pinsave],[data-a=fd-pinrm]').forEach(b=>b.disabled=dis);
-  if(dis){p.textContent=L(`Trop d’essais. Réessaie dans ${s} s.`,`Be loatra ny andrana. Andramo ao afaka ${s} s.`,`Too many attempts. Try again in ${s} s.`);p.dataset.w=1}
-  else{if(p.dataset.w){p.textContent='';delete p.dataset.w}clearInterval(hLt)}};
+  if(dis){p.textContent=L(`Trop d’essais. Réessaie dans ${s} s.`,`Be loatra ny andrana. Andramo ao afaka ${s} s.`,`Too many attempts. Try again in ${s} s.`);p.classList.add('on');p.dataset.w=1}
+  else{if(p.dataset.w){p.textContent='';p.classList.remove('on');delete p.dataset.w}clearInterval(hLt)}};
  upd();if(waitS())hLt=setInterval(upd,1000)};
 const dotsH=(n,k)=>Array.from({length:n},(_,i)=>`<i class="${i<k?'on':''}"></i>`).join('');
 const pinPaint=()=>{const i=$('#pcu'),d=$('#pdt');if(!i||!d)return;d.innerHTML=dotsH(Math.max(DB.hl||4,i.value.length),i.value.length)};
@@ -1115,15 +1158,30 @@ const okC=async()=>{if(!DB.hp)return true;const i=$('#pc0');
  i.value='';i.focus();pinErr(r=='bad'?badTxt():'');lockUI();return false};
 async function unlockGo(){const i=$('#pcu');if(!i||hBusy||!i.value.trim())return;hBusy=1;
  try{const r=await chkCode(i.value.trim());
-  if(r=='ok'){S.hu=1;hAct=Date.now();sheet();render();return}
+  if(r=='ok'){S.hu=1;hAct=Date.now();const af=S.after;S.after=0;sheet();render();if(af=='exp')setTimeout(()=>{const b=document.createElement('button');b.dataset.a='exp';document.body.appendChild(b);b.click();b.remove()},0);return}
   i.value='';pinPaint();const d=$('#pdt');if(d){d.classList.remove('sh');void d.offsetWidth;d.classList.add('sh')}
   pinErr(r=='bad'?badTxt():'');lockUI();if(!i.disabled)i.focus()}finally{hBusy=0}}
 const hAUTO=()=>[[0,L('À la sortie','Rehefa miala','On exit')],[1,'1 min'],[5,'5 min'],[15,'15 min']];
-function fpin(){
- const e=$('#sheet'),has=!!DB.hp,inp=i=>`<input class="in" id="${i}" type="password" inputmode="numeric" autocomplete="off" maxlength="8">`;
- S.edit={k:'fpin',id:0};
- e.innerHTML=`<div><h2>${L('Code et verrouillage','Kaody sy fanidiana','Code and locking')}</h2><div class="lbl">${L('Reverrouillage automatique','Fanidiana ho azy','Automatic relock')}</div><div class="fo">${hAUTO().map(([m,l])=>`<button class="${(DB.ha||0)==m?'on':''}" data-a="fd-auto" data-v="${m}" aria-pressed="${(DB.ha||0)==m}">${l}</button>`).join('')}</div><p class="rmh">${L('Les dossiers se reverrouillent toujours en quittant les Notes ou l’app. Tu peux ajouter un délai d’inactivité.','Mikatona foana ny lahatahiry rehefa miala amin’ny Fanamarihana na amin’ny rindranasa. Azonao asiana fe-potoana tsy fihetsehana.','Folders always relock when you leave Notes or the app. You can add an inactivity delay.')}</p><div class="lbl">${L('Code d’accès','Kaody fidirana','Access code')}</div><p class="rmh">${L('Ce code est demandé pour afficher les dossiers masqués. Il n’existe aucune récupération : si tu l’oublies, ils restent masqués.','Angatahana ity kaody ity hampisehoana ny lahatahiry miafina. Tsy azo averina raha adino: mijanona miafina izy ireo.','This code is asked before hidden folders are shown. There is no recovery: if you forget it, they stay hidden.')}</p>${has?`<div class="lbl">${L('Code actuel','Kaody ankehitriny','Current code')}</div>${inp('pc0')}`:''}<div class="lbl">${L('Nouveau code (4 à 8 chiffres)','Kaody vaovao (tarehimarika 4 ka hatramin’ny 8)','New code (4 to 8 digits)')}</div>${inp('pc1')}<div class="lbl">${L('Confirmer le code','Hamafiso ny kaody','Confirm the code')}</div>${inp('pc2')}<p class="perr" id="perr" role="alert"></p><button class="btn" data-a="fd-pinsave">${tr('Save')}</button>${has?`<button class="btn o dg pd" data-a="fd-pinrm">${L('Retirer le code','Esory ny kaody','Remove the code')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;
+/* Section Confidentialité : icônes discrètes et badge d'état (mêmes boutons, mêmes dimensions) */
+Object.assign(P,{shield:'<path d="M12 3 5 6v5.2c0 4.4 2.9 7.9 7 9.8 4.1-1.9 7-5.4 7-9.8V6l-7-3Z"/>',shieldlock:'<path d="M12 3 5 6v5.2c0 4.4 2.9 7.9 7 9.8 4.1-1.9 7-5.4 7-9.8V6l-7-3Z"/><rect x="9.25" y="10.75" width="5.5" height="4.5" rx="1"/><path d="M10.5 10.75V9.6a1.5 1.5 0 0 1 3 0v1.15"/>',eye:'<path d="M2.5 12c1-2.5 4.5-7 9.5-7s8.5 4.5 9.5 7c-1 2.5-4.5 7-9.5 7s-8.5-4.5-9.5-7Z"/><circle cx="12" cy="12" r="3"/>'});
+{const st=document.createElement('style');st.textContent='.btn.o.prow{display:flex;align-items:center;gap:12px;padding:0 16px;text-align:left}.prow>svg{flex:none;color:var(--mut)}.sw button[data-a=fd-col]{position:relative;transition:box-shadow .28s ease,transform .3s cubic-bezier(.3,1.6,.6,1)}.sw button[data-a=fd-col]:active{transform:scale(.92)}.sw button[data-a=fd-col].on{transform:scale(1.05);box-shadow:0 0 0 2px var(--c)}.sw button[data-a=fd-col]::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;border-radius:1px;filter:drop-shadow(0 0 1px rgba(0,0,0,.35));opacity:0;transform:translate(-50%,-62%) rotate(45deg) scale(0);transition:transform .3s cubic-bezier(.3,1.6,.6,1),opacity .18s ease}.sw button[data-a=fd-col].on::after{opacity:1;transform:translate(-50%,-62%) rotate(45deg) scale(1)}.sw button[data-a=fd-col][data-v="#fcc400"]::after{border-color:#1a1a1a;filter:none}@media(prefers-reduced-motion:reduce){.sw button[data-a=fd-col],.sw button[data-a=fd-col]::after{transition:none}}.prow .pl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prow .pl.pw{white-space:normal;line-height:1.2}.pst{color:var(--mut);font-weight:500;font-size:13px}.psp{font-style:normal;margin:0 6px}.fdp{display:inline-flex;flex:none;margin-left:2px}.pstat{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:var(--fs-xs);font-weight:600;color:var(--mut)}.pstat svg{flex:none}.pbadge{flex:none;display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:var(--r-pill);background:var(--fill);color:var(--mut);font-size:var(--fs-xs);font-weight:600}.pbadge.on{background:var(--fill);color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.pbadge.on::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}';document.head.appendChild(st)}
+function fpriv(id){
+ const e=$('#sheet'),f=F().find(x=>x.id===id);if(!f)return;
+ S.edit={k:'folder',id};
+ const on=!!DB.hp;
+ e.innerHTML=`<div><h2>${L('Confidentialité','Tsiambaratelo','Privacy')}</h2><p class="rmh">« ${esc(f.n)} »</p>${pLabel(f)?`<p class="pstat">${ic(pIcon(f),14)}<span>${L('Confidentialité','Tsiambaratelo','Privacy')} · ${pLabel(f)}</span></p>`:''}<button class="btn o prow" data-a="fd-hide">${ic(f.h?'eye':'eyeoff',18)}<span class="pl">${f.h?L('Rendre ce dossier visible','Aseho ity lahatahiry ity','Make this folder visible'):L('Masquer ce dossier','Afeno ity lahatahiry ity','Hide this folder')}</span></button><button class="btn o prow" data-a="fd-pin">${ic('lock',18)}<span class="pl">${L('Code et verrouillage','Kaody sy fanidiana','Code and locking')}</span><span class="pbadge${on?' on':''}">${on?L('Activé','Mandeha','On'):L('Aucun','Tsy misy','Off')}</span></button><p class="rmh">${on?L('Le code protège l’affichage et l’export. Les notes restent non chiffrées sur cet appareil.','Miaro ny fampisehoana sy ny fanondranana ny kaody. Tsy misy fanafenana ny fanamarihana ao amin’ity fitaovana ity.','The code protects display and export. Notes stay unencrypted on this device.'):L('Sans code, tout le monde peut afficher ce dossier. Crées-en un pour le protéger.','Raha tsy misy kaody, azon’ny rehetra aseho ity lahatahiry ity. Mamorona kaody hiarovana azy.','Without a code, anyone can show this folder. Create one to protect it.')}</p><button class="btn" data-a="fd-edit" data-v="${id}">${L('Retour','Hiverina','Back')}</button></div>`}
+function fpin(intro){
+ const e=$('#sheet'),has=!!DB.hp,inp=(i,d)=>`<div class="pwf"><input class="in" id="${i}" type="password" inputmode="numeric" pattern="[0-9]*" enterkeyhint="${i=='pc2'?'done':'next'}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" aria-describedby="${d}"><button type="button" class="pwt" data-a="fd-peek" data-v="${i}" aria-pressed="false" aria-label="${L('Afficher le code','Asehoy ny kaody','Show the code')}">${ic('eye',18)}</button><p class="perr fe" id="${d}" role="alert"></p></div>`;
+ const fid=S.edit&&S.edit.id||0;S.edit={k:'fpin',id:fid};
+ e.innerHTML=`<div><h2>${L('Code et verrouillage','Kaody sy fanidiana','Code and locking')}</h2>${intro?`<p class="rmh">${intro}</p>`:''}<div class="lbl">${L('Reverrouillage automatique','Fanidiana ho azy','Automatic relock')}</div><div class="seg s4 rl" role="group" aria-label="${L('Reverrouillage automatique','Fanidiana ho azy','Automatic relock')}">${hAUTO().map(([m,l])=>`<button class="${(DB.ha||0)==m?'on':''}" data-a="fd-auto" data-v="${m}" aria-pressed="${(DB.ha||0)==m}">${l}</button>`).join('')}</div><p class="rmh">${L('Les dossiers se reverrouillent toujours en quittant les Notes ou l’app. Tu peux ajouter un délai d’inactivité.','Mikatona foana ny lahatahiry rehefa miala amin’ny Fanamarihana na amin’ny rindranasa. Azonao asiana fe-potoana tsy fihetsehana.','Folders always relock when you leave Notes or the app. You can add an inactivity delay.')}</p><div class="lbl">${L('Code d’accès','Kaody fidirana','Access code')}</div><p class="rmh">${L('Ce code est demandé pour afficher les dossiers masqués. Il n’existe aucune récupération : si tu l’oublies, ils restent masqués.','Angatahana ity kaody ity hampisehoana ny lahatahiry miafina. Tsy azo averina raha adino: mijanona miafina izy ireo.','This code is asked before hidden folders are shown. There is no recovery: if you forget it, they stay hidden.')}${has?' '+L('Requis pour le modifier ou le retirer.','Ilaina raha hanova na hanala azy.','Required to change or remove it.'):''}</p>${has?`<div class="lbl">${L('Code actuel','Kaody ankehitriny','Current code')}</div>${inp('pc0','perr')}`:''}${has?`<p class="rmh">${L('Pour le changer, remplis aussi les deux champs.','Raha hanova azy, fenoy koa ireo saha roa.','To change it, also fill in both fields.')}</p>`:''}<div class="lbl">${L('Nouveau code (4 à 8 chiffres)','Kaody vaovao (tarehimarika 4 ka hatramin’ny 8)','New code (4 to 8 digits)')}</div>${inp('pc1','pe1')}<div class="lbl">${L('Confirmer le code','Hamafiso ny kaody','Confirm the code')}</div>${inp('pc2','pe2')}<button class="btn" data-a="fd-pinsave">${tr('Save')}</button>${has?`<button class="btn o dg pd" data-a="fd-pinrm">${L('Retirer le code','Esory ny kaody','Remove the code')}</button>`:''}<button class="btn o" ${fid?`data-a="fd-priv" data-v="${fid}"`:'data-a="sheet"'}>${tr('Cancel')}</button></div>`;
  e.classList.add('on');lockUI()}
+
+function unlockSheet(after){
+ if(!DB.hp){S.hu=1;hAct=Date.now();render();return}
+ const e=$('#sheet');if(!e.classList.contains('on'))history.pushState(0,'');S.after=after||0;
+ S.edit={k:'funlock',id:0};
+   e.innerHTML=`<div><h2>${L('Dossiers masqués','Lahatahiry miafina','Hidden folders')}</h2>${after=='exp'?`<p class="rmh">${L('La sauvegarde contient les dossiers masqués : saisis ton code pour l’exporter.','Ahitana ny lahatahiry miafina ao amin’ny tahiry: soraty ny kaody hanondranana azy.','The backup contains hidden folders: enter your code to export it.')}</p>`:''}<div class="lbl">${L('Code d’accès','Kaody fidirana','Access code')}</div><div class="pdots" id="pdt" data-a="fd-pfocus">${dotsH(DB.hl||4,0)}</div><input class="pin0" id="pcu" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="${L('Code d’accès','Kaody fidirana','Access code')}"><p class="perr" id="perr" role="alert"></p><button class="btn" data-a="fd-unlockgo">${after=='exp'?L('Exporter','Avoahy','Export'):L('Afficher','Asehoy','Show')}</button><button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;
+   e.classList.add('on');lockUI();setTimeout(()=>{const i=$('#pcu');if(i&&!i.disabled)i.focus()},50);}
 
 function fmove(){
  const n=DB.notes.find(x=>x.id==S.note);if(!n)return;
@@ -1155,27 +1213,30 @@ document.addEventListener('click',e=>{
     save();sheet();render();toast(tr('Deleted'))});break}
   case'fd-hide':{const id=S.edit&&S.edit.id,f=F().find(x=>x.id===id);if(!f)return;
    if(f.h){delete f.h;save();sheet();render();toast(L('Dossier visible','Hita ny lahatahiry','Folder visible'));break}
-   f.h=1;S.nf='all';S.hu=0;save();sheet();render();toast(L('Dossier masqué. Retrouve-le via « Masqués ».','Voafeno ny lahatahiry. Hita ao amin’ny « Miafina ».','Folder hidden. Find it under “Hidden”.'));break}
+   f.h=1;S.nf='all';S.hu=0;save();
+   if(!DB.hp){render();fpin(L('Dossier masqué. Sans code, il reste visible via « Masqués ». Crée un code pour le protéger.','Voafeno ny lahatahiry. Raha tsy misy kaody, mbola hita ao amin’ny « Miafina » izy. Mamorona kaody hiarovana azy.','Folder hidden. Without a code it stays visible under “Hidden”. Create a code to protect it.'));break}
+   sheet();render();toast(L('Dossier masqué. Retrouve-le via « Masqués ».','Voafeno ny lahatahiry. Hita ao amin’ny « Miafina ».','Folder hidden. Find it under “Hidden”.'));break}
+  case'fd-priv':fpriv(+v||(S.edit&&S.edit.id));break;
   case'fd-pin':fpin();break;
-  case'fd-pinsave':(async()=>{if(!await okC())return;const a=$('#pc1').value.trim(),b=$('#pc2').value.trim();
-   if(!/^\d{4,8}$/.test(a)){pinErr(L('Le code doit avoir 4 à 8 chiffres.','Tsy maintsy 4 ka hatramin’ny 8 ny tarehimarika.','The code must be 4 to 8 digits.'));$('#pc1').focus();return}
-   if(a!==b){pinErr(L('Les codes ne correspondent pas.','Tsy mitovy ny kaody.','The codes do not match.'));$('#pc2').focus();return}
-   DB.hp=await hh(a);DB.hl=a.length;lkSet({n:0,u:0});save();sheet();render();toast(tr('Saved'))})();break;
-  case'fd-pinrm':(async()=>{if(!DB.hp||!await okC())return;delete DB.hp;delete DB.hl;save();sheet();render();toast(L('Code retiré','Voaesotra ny kaody','Code removed'))})();break;
+  case'fd-pinsave':(async()=>{if(!await okC())return;pinErr('');pinErr('','pe1');pinErr('','pe2');const a=$('#pc1').value.trim(),b=$('#pc2').value.trim();
+   if(!/^\d{4,8}$/.test(a)){pinErr(L('Le code doit avoir 4 à 8 chiffres.','Tsy maintsy 4 ka hatramin’ny 8 ny tarehimarika.','The code must be 4 to 8 digits.'),'pe1');$('#pc1').focus();return}
+   if(a!==b){pinErr(L('Les codes ne correspondent pas.','Tsy mitovy ny kaody.','The codes do not match.'),'pe2');$('#pc2').focus();return}
+   await setCode(a);DB.hl=a.length;lkSet({n:0,u:0});save();sheet();render();toast(tr('Saved'))})();break;
+  case'fd-pinrm':(async()=>{if(!DB.hp||!await okC())return;
+   const go=()=>{delete DB.hp;delete DB.hs;delete DB.hl;save();sheet();render();toast(L('Code retiré','Voaesotra ny kaody','Code removed'))};
+   NI.ask(L('Retirer le code ?','Esorina ve ny kaody?','Remove the code?'),(n=>!n?L('Aucun dossier n’est masqué pour le moment. Tu pourras créer un nouveau code plus tard.','Tsy misy lahatahiry miafina amin’izao fotoana izao. Afaka mamorona kaody vaovao ianao any aoriana.','No folder is hidden right now. You can create a new code later.'):L(n>1?'Les '+n+' dossiers masqués pourront alors être affichés sans code.':'Le dossier masqué pourra alors être affiché sans code.','Ho hita tsy misy kaody ny lahatahiry miafina rehefa esorina izany.',n>1?'The '+n+' hidden folders will then be shown without a code.':'The hidden folder will then be shown without a code.'))(F().filter(f=>f.h).length),L('Retirer','Esory','Remove'),L('Annuler','Aoka ihany','Cancel'),go)})();break;
   case'fd-auto':{const m=+v||0;if(m)DB.ha=m;else delete DB.ha;save();hAct=Date.now();a.parentNode.querySelectorAll('button').forEach(b=>{const on=b===a;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});break}
+  case'fd-peek':{const i=$('#'+v);if(!i)return;const on=i.type=='password';i.type=on?'text':'password';peekSet(a,on);i.focus();const l=i.value.length;try{i.setSelectionRange(l,l)}catch{}break}
   case'fd-pfocus':{const i=$('#pcu');if(i&&!i.disabled)i.focus();break}
-  case'fd-unlock':{if(!DB.hp){S.hu=1;hAct=Date.now();render();break}
-   const e=$('#sheet');if(!e.classList.contains('on'))history.pushState(0,'');S.edit={k:'funlock',id:0};
-   e.innerHTML=`<div><h2>${L('Dossiers masqués','Lahatahiry miafina','Hidden folders')}</h2><div class="lbl">${L('Code d’accès','Kaody fidirana','Access code')}</div><div class="pdots" id="pdt" data-a="fd-pfocus">${dotsH(DB.hl||4,0)}</div><input class="pin0" id="pcu" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="${L('Code d’accès','Kaody fidirana','Access code')}"><p class="perr" id="perr" role="alert"></p><button class="btn" data-a="fd-unlockgo">${L('Afficher','Asehoy','Show')}</button><button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;
-   e.classList.add('on');lockUI();setTimeout(()=>{const i=$('#pcu');if(i&&!i.disabled)i.focus()},50);break}
+  case'fd-unlock':unlockSheet(0);break;
   case'fd-unlockgo':unlockGo();break;
   case'fd-lock':S.hu=0;if(typeof S.nf=='number'&&isHF(S.nf))S.nf='all';render();break;
   case'fd-move':{const m=document.querySelector('.nmenu[open]');if(m)m.removeAttribute('open');fmove();break}
-  case'fd-to':{const n=DB.notes.find(x=>x.id==S.note);if(!n)return;if(+v)n.f=+v;else delete n.f;save();sheet();render();toast(L('Note déplacée','Nafindra ny fanamarihana','Note moved'));break}
+  case'fd-to':{const n=DB.notes.find(x=>x.id==S.note);if(!n)return;if(+v)n.f=+v;else delete n.f;save();sheet();if(+v&&isHF(+v)){S.hu=0;S.tab='Notes';S.nf='all'}render(1);toast(L('Note déplacée','Nafindra ny fanamarihana','Note moved'));break}
  }},true);
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='fdn'){e.preventDefault();const b=document.querySelector('[data-a=fd-save]');b&&b.click()}
- const m={pcu:'fd-unlockgo',pc2:'fd-pinsave'}[e.target.id];if(e.key=='Enter'&&m){e.preventDefault();const b=document.querySelector('[data-a='+m+']');b&&b.click()}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id=='pcu'){t.value=t.value.replace(/\D/g,'');pinPaint();if(DB.hl&&t.value.length==DB.hl)unlockGo()}else if(/^pc[012]$/.test(t.id))t.value=t.value.replace(/\D/g,'')});
+ const nx={pc0:'pc1',pc1:'pc2'}[e.target.id];if(e.key=='Enter'&&nx){e.preventDefault();const q=$('#'+nx);q&&q.focus();return}const m={pcu:'fd-unlockgo',pc2:'fd-pinsave'}[e.target.id];if(e.key=='Enter'&&m){e.preventDefault();const b=document.querySelector('[data-a='+m+']');b&&b.click()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id=='pcu'){t.value=t.value.replace(/\D/g,'');pinPaint();if(DB.hl&&t.value.length==DB.hl)unlockGo()}else if(/^pc[012]$/.test(t.id)){t.value=t.value.replace(/\D/g,'');const s={pc0:'perr',pc1:'pe1',pc2:'pe2'}[t.id],q=$('#'+s);if(q&&q.textContent&&!q.dataset.w)pinErr('',s)}});
 /* Reverrouillage sur inactivité (réglage DB.ha en minutes ; 0 = seulement à la sortie) */
 ['click','touchstart','keydown','scroll'].forEach(ev=>document.addEventListener(ev,()=>{hAct=Date.now()},{capture:true,passive:true}));
 setInterval(()=>{if(!S.hu||!DB.ha||Date.now()-hAct<DB.ha*60000)return;
@@ -1183,6 +1244,9 @@ setInterval(()=>{if(!S.hu||!DB.ha||Date.now()-hAct<DB.ha*60000)return;
  if(S.tab=='Note'){const n=DB.notes.find(x=>x.id==S.note);if(n&&hidN(n)){S.tab='Notes';S.nf='all'}}
  const sh=$('#sheet');if(sh&&sh.classList.contains('on'))sheet();
  render(1);toast(L('Dossiers masqués reverrouillés','Voakatona ny lahatahiry miafina','Hidden folders relocked'))},5000);
+/* Export : si des dossiers masqués sont protégés par un code, il faut le saisir (sauf déjà déverrouillé) */
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a="exp"]');if(!a||S.hu||!DB.hp||!F().some(f=>f.h))return;
+ e.stopImmediatePropagation();e.preventDefault();unlockSheet('exp')},true);
 /* Verrouillage automatique : on quitte les Notes, ou l'app passe en arrière-plan */
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a="tab"]');if(a&&S.hu&&a.dataset.v!='Notes'){S.hu=0;if(typeof S.nf=='number'&&isHF(S.nf))S.nf='all'}},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){S.hu=0;return}
@@ -1316,9 +1380,13 @@ const ask=()=>{if(perm()!='default')return;try{const p=Notification.requestPermi
 window.RM={sync,ask};
 
 /* --- Formulaire de tâche : heure + rappel + report --- */
+/* Texte d'aide du rappel : rien si « Aucun rappel » ; sinon il explique d'où viennent la date et l'heure */
+const hintTxt=(r,d,tm)=>r===''?'':!d?L('Choisis une date : un rappel en a besoin.','Misafidiana daty: ilaina ho an’ny fampahatsiahivana izany.','Pick a date: a reminder needs one.'):!tm?L('Le rappel suit la date de la tâche. Sans heure, il est envoyé à 09:00.','Manaraka ny daty amin’ny asa ny fampahatsiahivana. Raha tsy misy ora, 09:00 no alefa.','The reminder follows the task’s date. With no time, it is sent at 09:00.'):L('Le rappel suit la date et l’heure de la tâche.','Manaraka ny daty sy ny ora amin’ny asa ny fampahatsiahivana.','The reminder follows the task’s date and time.');
+const hintUp=()=>{const p=$('#rmhint');if(!p)return;const x=hintTxt(($('#f8')||{}).value||'',($('#f4')||{}).value||'',($('#f7')||{}).value||'');p.textContent=x;p.hidden=!x};
+['input','change'].forEach(n=>document.addEventListener(n,e=>{if(e.target&&(e.target.id=='f4'||e.target.id=='f7'))hintUp()}));
 window.rmFields=(t,id)=>{
  const v=id&&t.rm!==undefined?t.rm:'',O=[['',L('Aucun rappel','Tsy misy fampahatsiahivana','No reminder')],[0,L('À l’heure','Amin’ny fotoana','At time')],[5,'5 min '+L('avant','mialoha','before')],[15,'15 min '+L('avant','mialoha','before')],[60,'1 h '+L('avant','mialoha','before')],[1440,L('1 jour avant','Andro 1 mialoha','1 day before')]];
- return`<div class="rmf"><div class="lbl">${L('Heure et rappel','Ora sy fampahatsiahivana','Time and reminder')}</div><input class="in" id="f7" type="time" value="${t.tm||''}" aria-label="${L('Heure','Ora','Time')}"><input type="hidden" id="f8" value="${v}"><div class="fo" id="rmo" role="group" aria-label="${L('Rappel','Fampahatsiahivana','Reminder')}">${O.map(([x,l])=>`<button type="button" class="${String(x)===String(v)?'on':''}" data-a="rm-opt" data-v="${x}" aria-pressed="${String(x)===String(v)}">${l}</button>`).join('')}</div><p class="rmh">${L('Une date est nécessaire. Sans heure, le rappel est envoyé à 09:00.','Ilaina ny daty. Raha tsy misy ora, 09:00 no alefa.','A date is required. Without a time, the reminder goes off at 09:00.')}</p>`
+ return`<div class="rmf"><div class="lbl">${L('Heure et rappel','Ora sy fampahatsiahivana','Time and reminder')}</div><input class="in" id="f7" type="time" value="${t.tm||''}" aria-label="${L('Heure','Ora','Time')}"><input type="hidden" id="f8" value="${v}"><div class="fo" id="rmo" role="group" aria-label="${L('Rappel','Fampahatsiahivana','Reminder')}">${O.map(([x,l])=>`<button type="button" class="${String(x)===String(v)?'on':''}" data-a="rm-opt" data-v="${x}" aria-pressed="${String(x)===String(v)}">${l}</button>`).join('')}</div>${(()=>{const x=hintTxt(String(v),id?(t.due||''):TODAY(),t.tm||'');return`<p class="rmh" id="rmhint"${x?'':' hidden'}>${x}</p>`})()}`
  +(id&&!t.done&&t.rm!==undefined?`<div class="lbl">${L('Reporter le rappel','Afindrao ny fampahatsiahivana','Snooze reminder')}</div><div class="fo">${[['10','10 min'],['60','1 h'],['tom',L('Demain','Rahampitso','Tomorrow')]].map(([m,l])=>`<button type="button" data-a="rm-sn" data-v="${id}:${m}">${l}</button>`).join('')}</div>`:'')+`</div>`};
 
 /* Lecture du formulaire : renvoie les champs à enregistrer. Si rien n'a changé, le report et l'historique sont conservés. */
@@ -1330,7 +1398,7 @@ window.rmRead=o=>{
  return{tm:ntm||undefined,rm,sn:undefined,rt:rm===undefined?undefined:Date.now()}};
 document.addEventListener('change',e=>{
  if(e.target.id=='f7'){const s=$('#f8');if(s&&s.value===''&&e.target.value&&!s.dataset.t)setOpt('0')}});
-const setOpt=v=>{const s=$('#f8');if(!s)return;s.value=v;document.querySelectorAll('#rmo button').forEach(b=>{const on=b.dataset.v===String(v);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})};
+const setOpt=v=>{const s=$('#f8');if(!s)return;s.value=v;document.querySelectorAll('#rmo button').forEach(b=>{const on=b.dataset.v===String(v);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});hintUp()};
 
 let swOn,tipEnd=0,tipT=0;
 const paint=()=>{const b=document.querySelector('.nsw');if(!b)return;const d=document.createElement('div');d.innerHTML=rmSettings();b.setAttribute('aria-checked',d.querySelector('.nsw').getAttribute('aria-checked'));b.classList.remove('go');b.nextElementSibling.textContent=d.lastChild.textContent};
@@ -1450,12 +1518,23 @@ addEventListener('keydown',e=>{if(e.key=='Escape'&&sel&&!document.querySelector(
 .dt svg{position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none}
 .dt.dt-vide input::-webkit-datetime-edit{opacity:0}
 .dt.dt-vide::before{content:attr(data-ph);position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:var(--fs-input);pointer-events:none}
+.dt.dt-fm input.in,.dt.dt-vide input.in[type=date]{color:transparent;-webkit-text-fill-color:transparent;caret-color:transparent;text-shadow:none}
+.dt.dt-fm input::-webkit-datetime-edit,.dt.dt-fm input::-webkit-date-and-time-value,.dt.dt-fm input::-webkit-datetime-edit-fields-wrapper,.dt.dt-vide input[type=date]::-webkit-date-and-time-value{opacity:0;visibility:hidden}
+.dt.dt-fm::after{content:attr(data-fm);position:absolute;left:15px;right:50px;top:50%;transform:translateY(-50%);color:var(--ink);font-size:var(--fs-input);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+input#f3.in{padding-left:42px;background-repeat:no-repeat;background-position:14px 50%;background-size:18px 18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c8c8c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z'/%3E%3Cpath d='M12 11v5M9.5 13.5h5'/%3E%3C/svg%3E")}
+#rmo button{transition:background-color .22s ease,border-color .22s ease,color .22s ease,transform .22s cubic-bezier(.3,1.5,.6,1);-webkit-tap-highlight-color:transparent}
+#rmo button:active{transform:scale(.95)}#rmo button.on{transform:scale(1.02)}
+@media(prefers-reduced-motion:reduce){#rmo button{transition:none}}
 </style>
 <script>
 (()=>{
 const sel='input.in[type=date],input.in[type=time]';
 const icon=d=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+(d?'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>':'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')+'</svg>';
-const sync=i=>i.parentNode.classList.toggle('dt-vide',!i.value);
+const LG=()=>typeof LANG!='undefined'?LANG:'en',LOC={fr:'fr-FR',mg:'mg-MG',en:'en-GB'},PH={fr:'jj/mm/aaaa',mg:'dd/mm/yyyy',en:'dd/mm/yyyy'};
+const fmtD=v=>{if(!/^\d{4}-\d\d-\d\d$/.test(v))return'';const d=new Date(v+'T00:00');if(isNaN(d))return'';
+ let loc=LOC[LG()]||'en-GB';try{if(!Intl.DateTimeFormat.supportedLocalesOf([loc]).length)loc='fr-FR';return d.toLocaleDateString(loc,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return v}};
+const sync=i=>{const w=i.parentNode;w.classList.toggle('dt-vide',!i.value);
+ if(i.type==='date'){const f=fmtD(i.value);w.classList.toggle('dt-fm',!!f);if(f)w.dataset.fm=f;else delete w.dataset.fm;w.dataset.ph=PH[LG()]||PH.en}};
 const wrap=()=>document.querySelectorAll(sel).forEach(i=>{
  if(!i.parentNode.classList.contains('dt')){
   const w=document.createElement('span'),d=i.type==='date';
@@ -1576,7 +1655,7 @@ addEventListener('online',()=>check());
 /* Bouton « Vérifier les mises à jour » : 4 états (initial, chargement, à jour, erreur) ; le résultat affiché est celui de version.json */
 Object.assign(P,{refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'});
 const ub=document.createElement('style');
-ub.textContent='.btn.upd{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;transition:opacity .2s ease,background-color .2s ease}.btn.upd svg{flex:none}.btn.upd .ul{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .16s ease}.btn.upd.ld svg{animation:uspin .9s linear infinite}#sheet .btn.upd:disabled{opacity:.7}@keyframes uspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.btn.upd.ld svg{animation-duration:2.4s}}';
+ub.textContent='.btn.upd{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;transition:opacity .2s ease,background-color .2s ease}.btn.upd svg{flex:none;color:var(--mut);transition:color .2s ease}.btn.upd[data-s=ok] svg,.btn.upd[data-s=ok] .ul{color:var(--ok)}.btn.upd[data-s=err] svg,.btn.upd[data-s=err] .ul{color:var(--warn)}.btn.upd .ul{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .16s ease,color .2s ease}.btn.upd.ld svg{animation:uspin .9s linear infinite}#sheet .btn.upd:disabled{opacity:.7}@keyframes uspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.btn.upd.ld svg{animation-duration:2.4s}}';
 document.head.append(ub);
 const UT={
  idle:()=>l('Vérifier les mises à jour','Hamarino ny fanavaozana','Check for updates'),
@@ -1585,7 +1664,7 @@ const UT={
  err:()=>l('Vérification impossible · Réessayer','Tsy afaka nanamarina · Andramo indray','Couldn’t check for updates · Retry')};
 const setS=(b,k)=>{const sp=b.querySelector('.ul');if(!sp)return;b.dataset.s=k;b.classList.toggle('ld',k=='ld');b.disabled=k=='ld';b.setAttribute('aria-busy',k=='ld');
  const t=UT[k]();if(sp.textContent===t)return;clearTimeout(b._t);sp.style.opacity=0;b._t=setTimeout(()=>{sp.textContent=t;sp.style.opacity=1},150)};
-window.updBtn=()=>`<button class="btn o upd" data-a="upd" data-s="idle">${ic('refresh',16)}<span class="ul" aria-live="polite">${UT.idle()}</span></button>`;
+window.updBtn=()=>`<button class="btn o upd" data-a="upd" data-s="idle">${ic('refresh',18)}<span class="ul" aria-live="polite">${UT.idle()}</span></button>`;
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="upd"]');if(!b||b.disabled)return;
  clearTimeout(b._r);setS(b,'ld');const t0=Date.now();
  const fin=async k=>{const w=600-(Date.now()-t0);if(w>0)await new Promise(r=>setTimeout(r,w));return k};

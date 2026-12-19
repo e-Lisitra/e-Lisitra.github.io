@@ -1,8 +1,8 @@
 {
-  "version": "1.2.23",
+  "version": "1.2.24",
   "notes": {
-    "fr": "Nouveau : masquer un dossier de notes, avec code d’accès facultatif.",
-    "mg": "Vaovao: afeno ny lahatahiry fanamarihana, misy kaody fidirana azo atao.",
-    "en": "New: hide a notes folder, with an optional access code."
+    "fr": "Améliorations et corrections.",
+    "mg": "Fanatsarana sy fanamboarana.",
+    "en": "Improvements and fixes."
   }
 }
