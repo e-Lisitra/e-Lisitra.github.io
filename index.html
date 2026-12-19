@@ -198,7 +198,7 @@ let _tt=0;const toast=m=>{const t=$('#toast');if(!t)return;t.textContent=m;t.cla
 const P={'settings-2':'<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',proj:'<rect x="4" y="4" width="4" height="14" rx="1.2"/><rect x="10" y="4" width="4" height="9" rx="1.2"/><rect x="16" y="4" width="4" height="11" rx="1.2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',prog:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>',filt:'<path d="M4 7h16M7 12h10M10 17h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5 12 4 4 10-10"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
 const ic=(n,s=18,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const APP_VERSION='1.2.25',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
+const APP_VERSION='1.2.26',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,TODAY=()=>ymd(new Date());
 const add=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?tr('just now'):m<60?tr('{n} min ago').replace('{n}',m):m<1440?tr('{n}h ago').replace('{n}',Math.round(m/60)):tr('{n}d ago').replace('{n}',Math.round(m/1440))};
@@ -409,7 +409,7 @@ addEventListener('resize',fit);fit();applyTheme();matchMedia('(min-width:1024px)
 if(corrupt)alert(tr('Saved data was damaged. A recovery copy was kept.'));
 addEventListener('storage',e=>{if(e.key!=KEY||!e.newValue)return;try{DB=clean(JSON.parse(e.newValue))}catch{return}if(!$('#sheet').classList.contains('on'))render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab!='Note'&&!$('#sheet').classList.contains('on'))render()});
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v='+APP_VERSION,{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 
 </script>
 <style>
@@ -1600,14 +1600,26 @@ st.textContent='#upd{position:absolute;left:var(--gutter,16px);right:var(--gutte
 document.head.append(st);
 /* Télécharge d'abord TOUS les fichiers ; le cache n'est modifié que si tout a réussi (sûr hors ligne) */
 const apply=async(b,v)=>{if(busy)return;busy=1;const t=b.textContent;b.disabled=true;b.textContent='…';
+ const fail=k=>{busy=0;b.disabled=false;b.textContent=t;toast(k=='net'?l('Connexion internet requise pour mettre à jour','Mila connexion internet mba hohavaozina','Internet connection needed to update'):k=='stale'?l('Version pas encore disponible, réessaie dans quelques minutes','Mbola tsy vonona ny dikan-teny, andramo indray afaka minitra vitsy','Version not available yet, try again in a few minutes'):l('Mise à jour impossible, réessaie plus tard','Tsy nahomby ny fanavaozana, andramo indray any aoriana','Update failed, please try again later'))};
  try{
-  if(!navigator.onLine)throw 0;
+  if(!navigator.onLine)throw new Error('net');
   const q=u=>u+(u.includes('?')?'&':'?')+'__net='+Date.now();
-  const rs=await Promise.all(SHELL.map(u=>fetch(q(u),{cache:'reload'})));
-  if(rs.some(r=>!r.ok))throw 0;
-  const c=await caches.open(CACHE);
-  await Promise.all(SHELL.map((u,i)=>c.put(new Request(u),rs[i])));
- }catch{busy=0;b.disabled=false;b.textContent=t;toast(l('Connexion internet requise pour mettre à jour','Mila connexion internet mba hohavaozina','Internet connection needed to update'));return}
+  /* 1) tout télécharger en mémoire : les 3 premiers fichiers sont obligatoires, les icônes facultatives */
+  const got=await Promise.allSettled(SHELL.map(u=>fetch(q(u),{cache:'reload'})));
+  const ok=[];
+  for(let i=0;i<SHELL.length;i++){const g=got[i];
+   if(g.status=='fulfilled'&&g.value.ok){let r=g.value;if(r.redirected)r=new Response(await r.blob(),{status:200,headers:r.headers});ok.push([SHELL[i],r])}
+   else if(i<3)throw new Error(g.status=='rejected'?'net':'http')}
+  /* 2) vérifier que index.html téléchargé est bien la version annoncée (retard de CDN possible) */
+  const html=await ok.find(x=>x[0]=='index.html')[1].clone().text();
+  if(!html.includes("APP_VERSION='"+v+"'"))throw new Error('stale');
+  /* 3) écrire dans le cache actuel du SW (nom lu dynamiquement) avec retour arrière si une écriture échoue */
+  const ks=(await caches.keys()).filter(k=>k.startsWith('elisitra-app-')).sort((x,y)=>(parseInt(x.slice(13))||0)-(parseInt(y.slice(13))||0));
+  const c=await caches.open(ks.length?ks[ks.length-1]:CACHE);
+  const old=await Promise.all(ok.map(([u])=>c.match(u)));
+  try{for(const [u,r] of ok)await c.put(new Request(u),r)}
+  catch(e){await Promise.all(ok.map(([u],i)=>old[i]?c.put(new Request(u),old[i]):c.delete(u))).catch(()=>{});throw new Error('cache')}
+ }catch(e){fail(e&&e.message);return}
  ready=v;done(v)};
 const close=(e,v,forever)=>{try{forever?localStorage.setItem(SKIP,v):sessionStorage.setItem(SKIP,v)}catch{}e.remove()};
 /* Mise à jour téléchargée : on demande de quitter l'app (elle ne peut pas se fermer seule) ; la nouvelle version s'ouvre au prochain lancement */
@@ -1641,7 +1653,7 @@ const nt=j=>j.notes&&(j.notes[LANG]||j.notes.fr||(typeof j.notes=='string'?j.not
 const check=async(force)=>{
  if(!navigator.onLine||(!force&&Date.now()-last<EVERY))return;last=Date.now();
  try{
-  const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+  const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){last=0;return}
   const j=await r.json(),v=j&&j.version;if(!v||typeof v!='string')return;
   if(cmp(APP_VERSION,v)>=0)return;
   let skipped='',later='';try{skipped=localStorage.getItem(SKIP)||'';later=sessionStorage.getItem(SKIP)||''}catch{}
