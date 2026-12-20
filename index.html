@@ -9,6 +9,24 @@
 <meta name="theme-color" content="#f6f6f6">
 <meta name="color-scheme" content="light dark">
 <script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem("elisitra.v1")).theme||"auto"}catch{}</script>
+<script>try{var _p=JSON.parse(localStorage.getItem("elisitra.prefs"))||{},_h=document.documentElement;if(_p.fs===1||_p.fs===2)_h.dataset.fs=_p.fs;if(_p.rm===true)_h.dataset.motion="reduce"}catch{}</script>
+<script>
+/* Journal local des erreurs (JS, promesses rejetées, ressources qui ne se chargent pas) : sert au rapport technique.
+   On ne garde que : date, type, message tronqué, nom de fichier:ligne. Sept jours, dix entrées au maximum. */
+(()=>{const K='elisitra.errlog',MAX=10,TTL=7*864e5;
+const rd=()=>{try{const a=JSON.parse(localStorage.getItem(K));return Array.isArray(a)?a:[]}catch{return[]}};
+const clip=(s,n)=>String(s==null?'':s).replace(/\s+/g,' ').slice(0,n);
+const base=u=>{u=String(u||'');if(/^(data|blob|about):/i.test(u))return'';return u.split('#')[0].split('?')[0].split('/').filter(Boolean).pop()||'/'};
+const add=o=>{try{const now=Date.now();let a=rd().filter(x=>x&&now-x.t<TTL);const l=a[a.length-1];
+ if(l&&l.k===o.k&&l.m===o.m&&l.w===o.w){l.n=(l.n||1)+1;l.t=now}else a.push(Object.assign({t:now},o));
+ localStorage.setItem(K,JSON.stringify(a.slice(-MAX)))}catch{}};
+addEventListener('error',e=>{try{
+ const t=e.target;
+ if(t&&t!==window&&t.tagName){const u=base(t.currentSrc||t.src||t.href);if(u&&/^(IMG|SCRIPT|LINK|SOURCE|AUDIO|VIDEO)$/.test(t.tagName))add({k:'res',m:t.tagName.toLowerCase(),w:u});return}
+ add({k:'js',m:clip(e.message,140),w:base(e.filename)+(e.lineno?':'+e.lineno:'')})}catch{}},true);
+addEventListener('unhandledrejection',e=>{try{const r=e.reason;add({k:'promise',m:clip(r&&r.message?r.name+': '+r.message:r,140),w:''})}catch{}});
+})();
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="e-lisitra">
@@ -227,6 +245,62 @@ button:disabled,[aria-disabled=true]{opacity:.4;cursor:not-allowed}
 .wtop .logo{height:28px}
 @media (max-height:600px){.wl>.wtop{margin-top:12px}}
 </style>
+<style>
+/* ===== Réglages · accessibilité (taille du texte, animations réduites) ===== */
+:root[data-fs="1"]{--fs-xs:13px;--fs-sm:15px;--fs-md:16.5px;--fs-input:17px;--fs-lg:18.5px;--fs-xl:24px;--fs-display:32px}
+:root[data-fs="2"]{--fs-xs:14.5px;--fs-sm:16.5px;--fs-md:18px;--fs-input:18px;--fs-lg:20px;--fs-xl:26px;--fs-display:34px}
+/* Texte agrandi : si titre + boutons ne tiennent plus sur une ligne, les boutons passent dessous (le « + » n'est plus coupé) */
+:root[data-fs] .hd{flex-wrap:wrap}
+:root[data-fs] .hd>div:first-child{flex:1 1 0;min-width:min-content}
+:root[data-fs] .hd>.acts{margin-left:auto}
+/* Onglet Tâches : 4 segments égaux, libellé ajusté à la largeur (plus de « Chronolo… ») */
+:root .s4 button{font-size:min(11.5px,3.3vw);padding:0 2px;letter-spacing:-.01em}
+/* Barre du bas en malgache : la largeur de chaque onglet suit son libellé (rien ne déborde) */
+@media (max-width:1023px) and (orientation:portrait){:root[lang=mg] #tabs .tb{flex:1 1 auto;padding-inline:2px}}
+:root[data-motion=reduce] *,:root[data-motion=reduce] *::before,:root[data-motion=reduce] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+</style>
+<style>
+/* ===== Onboarding · transitions et arrivée sur Today (animations uniquement) ===== */
+@keyframes obIn{from{opacity:0;transform:translate3d(var(--dx,24px),0,0)}to{opacity:1;transform:none}}
+@keyframes obUp{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+@keyframes obFade{from{opacity:0}to{opacity:1}}
+@keyframes obTab{from{opacity:0;transform:translate3d(0,100%,0)}to{opacity:1;transform:none}}
+@keyframes obPress{40%{transform:scale(.95)}to{transform:none}}
+.wl{touch-action:pan-y}
+.dots i{transition:width .3s var(--ease,cubic-bezier(.22,1,.36,1)),background-color .3s ease}
+.skip{transition:opacity .2s ease,transform .2s ease}
+.skip:active{opacity:.55;transform:scale(.94)}
+.wl .btn:active{transform:scale(.97)}
+.wl .obp{animation:obPress .28s var(--ease,cubic-bezier(.22,1,.36,1))}
+#tabs.obt{animation:obTab .5s var(--ease,cubic-bezier(.22,1,.36,1)) .12s both}
+@media (min-width:1024px){#tabs.obt{animation-name:obFade}}
+@media (prefers-reduced-motion:reduce){.wl .obp,#tabs.obt{animation:none!important}}
+:root[data-motion=reduce] .wl .obp,:root[data-motion=reduce] #tabs.obt{animation:none!important}
+</style>
+<style>
+/* ===== Rapport technique (À propos et assistance) ===== */
+:root{--err:#b42318}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--err:#f97066}}
+:root[data-theme=dark]{--err:#f97066}
+.pbadge.er{color:var(--err);background:color-mix(in srgb,var(--err) 14%,transparent)}
+.pbadge.er::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.dgv{display:flex;flex-direction:column;padding:4px 16px 10px;margin:12px 0}
+.dgh{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.dgh b{font-size:var(--fs-md);font-weight:var(--fw-b)}
+.dgl{list-style:none;margin:0;padding:0}
+.dgl li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.dgd{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;background:var(--mut)}
+.dgd.ok{background:var(--ok)}.dgd.warn{background:var(--warn)}.dgd.err{background:var(--err)}
+.dgd.na{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mut)}
+.dgt{min-width:0}.dgt b{display:block;font-size:var(--fs-sm);font-weight:var(--fw-sb)}
+.dgt small{display:block;font-size:var(--fs-xs);line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
+.dgv details{border-top:1px solid var(--line)}
+.dgv summary{min-height:48px;display:flex;align-items:center;font-size:var(--fs-sm);font-weight:var(--fw-sb);cursor:pointer}
+.dgx{min-height:220px;margin:0 0 4px}
+.dgm{margin:0 0 8px;font-size:var(--fs-sm);line-height:1.45;color:var(--ink)}
+.dgb{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.dgb .btn{width:auto;flex:1 1 auto;height:44px;padding:0 14px}
+</style>
 </head>
 <body>
 <div id="stage"><div id="phone"><div id="view"></div><nav id="tabs" hidden aria-label="e-lisitra"></nav><div id="sheet" role="dialog" aria-modal="true"></div><div id="toast" role="status" aria-live="polite"></div><div id="bk" role="status" aria-live="polite"></div></div></div>
@@ -237,7 +311,7 @@ let _tt=0;const toast=m=>{const t=$('#toast');if(!t)return;t.textContent=m;t.cla
 const P={'settings-2':'<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',proj:'<rect x="4" y="4" width="4" height="14" rx="1.2"/><rect x="10" y="4" width="4" height="9" rx="1.2"/><rect x="16" y="4" width="4" height="11" rx="1.2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',prog:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>',filt:'<path d="M4 7h16M7 12h10M10 17h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5 12 4 4 10-10"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
 const ic=(n,s=18,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const APP_VERSION='1.2.27',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
+const APP_VERSION='1.2.28',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,TODAY=()=>ymd(new Date());
 const add=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?tr('just now'):m<60?tr('{n} min ago').replace('{n}',m):m<1440?tr('{n}h ago').replace('{n}',Math.round(m/60)):tr('{n}d ago').replace('{n}',Math.round(m/1440))};
@@ -292,7 +366,7 @@ const DICT={
 "Nothing here yet. Tap + to add a task.":["Rien ici pour l’instant. Appuie sur + pour ajouter une tâche.","Mbola tsy misy eto. Tsindrio ny + hanampy asa."],
 "No match.":["Aucun résultat.","Tsy misy mifanaraka."],"No notes yet. Tap + to write one.":["Pas encore de notes. Appuie sur + pour en écrire une.","Mbola tsy misy fanamarihana. Tsindrio ny + hanoratra."],
 "Nothing planned.":["Rien de prévu.","Tsy misy voalahatra."],"Has events or tasks":["avec des événements ou des tâches","misy hetsika na asa"],"No task due.":["Aucune tâche prévue.","Tsy misy asa tokony ho vita."],"All day":["Toute la journée","Tontolo andro"],"Due this week":["À faire cette semaine","Tokony ho vita amin’ity herinandro ity"],
-"List":["Liste","Lisitra"],"Board":["Tableau","Tabilao"],"Timeline":["Chronologie","Fizotry ny fotoana"],"To do":["À faire","Hatao"],"Done":["Terminé","Vita"],"Late":["En retard","Tara"],"Upcoming":["À venir","Ho avy"],"No date":["Sans date","Tsy misy daty"],"Due":["À faire","Ho vita"],
+"List":["Liste","Lisitra"],"Board":["Tableau","Tabilao"],"Timeline":["Chronologie","Fotoana"],"To do":["À faire","Hatao"],"Done":["Terminé","Vita"],"Late":["En retard","Tara"],"Upcoming":["À venir","Ho avy"],"No date":["Sans date","Tsy misy daty"],"Due":["À faire","Ho vita"],
 "today":["aujourd’hui","anio"],"done":["fait","vita"],"no date":["sans date","tsy misy daty"],
 "Week":["Semaine","Herinandro"],"Month":["Mois","Volana"],"Semester":["Semestre","Semestra"],"Source":["Source","Loharano"],"Split":["Divisé","Mizara"],"Preview":["Aperçu","Topi-maso"],
 "Edited":["Modifiée","Novaina"],"just now":["à l’instant","izao"],"{n} min ago":["il y a {n} min","{n} min lasa"],"{n}h ago":["il y a {n} h","{n} ora lasa"],"{n}d ago":["il y a {n} j","{n} andro lasa"],
@@ -402,7 +476,7 @@ function render(top){document.documentElement.lang=LANG;const s=S.scr,k=s=='app'
  v.querySelectorAll('[data-a]:not(button):not(input):not([tabindex])').forEach(x=>{if(x.closest('.ill'))return;x.tabIndex=0;const c=x.classList.contains('cb');x.setAttribute('role',c?'checkbox':'button');if(c)x.setAttribute('aria-checked',!!x.closest('.done'))});
  const q=$('#q');if(q&&S.search){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function sheet(k,id){const e=$('#sheet');if(!k){e.classList.remove('on');S.edit=null;return}if(!e.classList.contains('on'))history.pushState(0,'');S.edit={k,id};let h;
- if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${window.installBtn?installBtn():''}${window.rmSettings?rmSettings():''}${window.updBtn?updBtn():''}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p class="ver">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
+ if(k=='set'){if(window.settingsOpen){window.settingsOpen(e);return}e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${window.installBtn?installBtn():''}${window.rmSettings?rmSettings():''}${window.updBtn?updBtn():''}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p class="ver">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
  if(k=='task'){const t=DB.tasks.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit task':'New task')}</h2><input class="in" id="f1" placeholder="${tr('What needs to be done?')}" value="${esc(t.t||'')}" autocomplete="off">${pkField(t.p)}<input class="in" id="f3" placeholder="${tr('…or create a new project')}" autocomplete="off"><input class="in" id="f4" type="date" value="${id?t.due||'':TODAY()}">${window.rmFields?rmFields(t,id):''}`}
  else{const t=DB.events.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit event':'New event')}</h2><input class="in" id="f1" placeholder="${tr('Event title')}" value="${esc(t.t||'')}" autocomplete="off"><input class="in" id="f4" type="date" value="${t.date||S.day}"><div style="display:flex;gap:10px"><input class="in" id="f5" type="time" value="${t.s||''}"><input class="in" id="f6" type="time" value="${t.e||''}"></div>`}
  e.innerHTML=`<div>${h}<button class="btn" data-a="save">${tr('Save')}</button>${id?`<button class="btn o dg" data-a="del" data-v="${k}">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;e.classList.add('on');setTimeout(()=>$('#f1').focus(),50)}
@@ -1228,8 +1302,8 @@ function fpriv(id){
  e.innerHTML=`<div><h2>${L('Confidentialité','Tsiambaratelo','Privacy')}</h2><p class="rmh">« ${esc(f.n)} »</p>${pLabel(f)?`<p class="pstat">${ic(pIcon(f),14)}<span>${L('Confidentialité','Tsiambaratelo','Privacy')} · ${pLabel(f)}</span></p>`:''}<button class="btn o prow" data-a="fd-hide">${ic(f.h?'eye':'eyeoff',18)}<span class="pl">${f.h?L('Rendre ce dossier visible','Aseho ity lahatahiry ity','Make this folder visible'):L('Masquer ce dossier','Afeno ity lahatahiry ity','Hide this folder')}</span></button><button class="btn o prow" data-a="fd-pin">${ic('lock',18)}<span class="pl">${L('Code et verrouillage','Kaody sy fanidiana','Code and locking')}</span><span class="pbadge${on?' on':''}">${on?L('Activé','Mandeha','On'):L('Aucun','Tsy misy','Off')}</span></button><p class="rmh">${on?L('Le code protège l’affichage et l’export. Les notes restent non chiffrées sur cet appareil.','Miaro ny fampisehoana sy ny fanondranana ny kaody. Tsy misy fanafenana ny fanamarihana ao amin’ity fitaovana ity.','The code protects display and export. Notes stay unencrypted on this device.'):L('Sans code, tout le monde peut afficher ce dossier. Crées-en un pour le protéger.','Raha tsy misy kaody, azon’ny rehetra aseho ity lahatahiry ity. Mamorona kaody hiarovana azy.','Without a code, anyone can show this folder. Create one to protect it.')}</p><button class="btn" data-a="fd-edit" data-v="${id}">${L('Retour','Hiverina','Back')}</button></div>`}
 function fpin(intro){
  const e=$('#sheet'),has=!!DB.hp,inp=(i,d)=>`<div class="pwf"><input class="in" id="${i}" type="password" inputmode="numeric" pattern="[0-9]*" enterkeyhint="${i=='pc2'?'done':'next'}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" aria-describedby="${d}"><button type="button" class="pwt" data-a="fd-peek" data-v="${i}" aria-pressed="false" aria-label="${L('Afficher le code','Asehoy ny kaody','Show the code')}">${ic('eye',18)}</button><p class="perr fe" id="${d}" role="alert"></p></div>`;
- const fid=S.edit&&S.edit.id||0;S.edit={k:'fpin',id:fid};
- e.innerHTML=`<div><h2>${L('Code et verrouillage','Kaody sy fanidiana','Code and locking')}</h2>${intro?`<p class="rmh">${intro}</p>`:''}<div class="lbl">${L('Reverrouillage automatique','Fanidiana ho azy','Automatic relock')}</div><div class="seg s4 rl" role="group" aria-label="${L('Reverrouillage automatique','Fanidiana ho azy','Automatic relock')}">${hAUTO().map(([m,l])=>`<button class="${(DB.ha||0)==m?'on':''}" data-a="fd-auto" data-v="${m}" aria-pressed="${(DB.ha||0)==m}">${l}</button>`).join('')}</div><p class="rmh">${L('Les dossiers se reverrouillent toujours en quittant les Notes ou l’app. Tu peux ajouter un délai d’inactivité.','Mikatona foana ny lahatahiry rehefa miala amin’ny Fanamarihana na amin’ny rindranasa. Azonao asiana fe-potoana tsy fihetsehana.','Folders always relock when you leave Notes or the app. You can add an inactivity delay.')}</p><div class="lbl">${L('Code d’accès','Kaody fidirana','Access code')}</div><p class="rmh">${L('Ce code est demandé pour afficher les dossiers masqués. Il n’existe aucune récupération : si tu l’oublies, ils restent masqués.','Angatahana ity kaody ity hampisehoana ny lahatahiry miafina. Tsy azo averina raha adino: mijanona miafina izy ireo.','This code is asked before hidden folders are shown. There is no recovery: if you forget it, they stay hidden.')}${has?' '+L('Requis pour le modifier ou le retirer.','Ilaina raha hanova na hanala azy.','Required to change or remove it.'):''}</p>${has?`<div class="lbl">${L('Code actuel','Kaody ankehitriny','Current code')}</div>${inp('pc0','perr')}`:''}${has?`<p class="rmh">${L('Pour le changer, remplis aussi les deux champs.','Raha hanova azy, fenoy koa ireo saha roa.','To change it, also fill in both fields.')}</p>`:''}<div class="lbl">${L('Nouveau code (4 à 8 chiffres)','Kaody vaovao (tarehimarika 4 ka hatramin’ny 8)','New code (4 to 8 digits)')}</div>${inp('pc1','pe1')}<div class="lbl">${L('Confirmer le code','Hamafiso ny kaody','Confirm the code')}</div>${inp('pc2','pe2')}<button class="btn" data-a="fd-pinsave">${tr('Save')}</button>${has?`<button class="btn o dg pd" data-a="fd-pinrm">${L('Retirer le code','Esory ny kaody','Remove the code')}</button>`:''}<button class="btn o" ${fid?`data-a="fd-priv" data-v="${fid}"`:'data-a="sheet"'}>${tr('Cancel')}</button></div>`;
+ const fid=S.edit&&S.edit.id||0,fs0=S.edit&&S.edit.k=='set';S.edit={k:'fpin',id:fid};
+ e.innerHTML=`<div><h2>${L('Code et verrouillage','Kaody sy fanidiana','Code and locking')}</h2>${intro?`<p class="rmh">${intro}</p>`:''}<div class="lbl">${L('Reverrouillage automatique','Fanidiana ho azy','Automatic relock')}</div><div class="seg s4 rl" role="group" aria-label="${L('Reverrouillage automatique','Fanidiana ho azy','Automatic relock')}">${hAUTO().map(([m,l])=>`<button class="${(DB.ha||0)==m?'on':''}" data-a="fd-auto" data-v="${m}" aria-pressed="${(DB.ha||0)==m}">${l}</button>`).join('')}</div><p class="rmh">${L('Les dossiers se reverrouillent toujours en quittant les Notes ou l’app. Tu peux ajouter un délai d’inactivité.','Mikatona foana ny lahatahiry rehefa miala amin’ny Fanamarihana na amin’ny rindranasa. Azonao asiana fe-potoana tsy fihetsehana.','Folders always relock when you leave Notes or the app. You can add an inactivity delay.')}</p><div class="lbl">${L('Code d’accès','Kaody fidirana','Access code')}</div><p class="rmh">${L('Ce code est demandé pour afficher les dossiers masqués. Il n’existe aucune récupération : si tu l’oublies, ils restent masqués.','Angatahana ity kaody ity hampisehoana ny lahatahiry miafina. Tsy azo averina raha adino: mijanona miafina izy ireo.','This code is asked before hidden folders are shown. There is no recovery: if you forget it, they stay hidden.')}${has?' '+L('Requis pour le modifier ou le retirer.','Ilaina raha hanova na hanala azy.','Required to change or remove it.'):''}</p>${has?`<div class="lbl">${L('Code actuel','Kaody ankehitriny','Current code')}</div>${inp('pc0','perr')}`:''}${has?`<p class="rmh">${L('Pour le changer, remplis aussi les deux champs.','Raha hanova azy, fenoy koa ireo saha roa.','To change it, also fill in both fields.')}</p>`:''}<div class="lbl">${L('Nouveau code (4 à 8 chiffres)','Kaody vaovao (tarehimarika 4 ka hatramin’ny 8)','New code (4 to 8 digits)')}</div>${inp('pc1','pe1')}<div class="lbl">${L('Confirmer le code','Hamafiso ny kaody','Confirm the code')}</div>${inp('pc2','pe2')}<button class="btn" data-a="fd-pinsave">${tr('Save')}</button>${has?`<button class="btn o dg pd" data-a="fd-pinrm">${L('Retirer le code','Esory ny kaody','Remove the code')}</button>`:''}<button class="btn o" ${fid?`data-a="fd-priv" data-v="${fid}"`:fs0?'data-a="sp" data-v="sec"':'data-a="sheet"'}>${tr('Cancel')}</button></div>`;
  e.classList.add('on');lockUI()}
 
 function unlockSheet(after){
@@ -1609,7 +1683,12 @@ wrap();
 /* Comptage anonyme des installations */
 (()=>{const STATS='https://elisitra-stats.cennarandriams.workers.dev'; /* collez ici l'adresse du Worker, ex. https://nom.compte.workers.dev */
 if(!STATS)return;
-(async()=>{try{
+const SIGNAL_INSTALL=true; /* true : compter aussi l'installation dès l'événement « appinstalled », avant la 1re ouverture */
+/* On ne compte que l'application installée (écran d'accueil), jamais l'usage dans un navigateur. */
+const installee=['standalone','fullscreen','minimal-ui','window-controls-overlay'].some(m=>matchMedia('(display-mode: '+m+')').matches)||navigator.standalone===true||(document.referrer||'').startsWith('android-app://');
+let enAttente=false;
+const envoyer=async()=>{try{
+
 let id=localStorage.getItem('elisitra.did');
 if(!id){id=crypto.randomUUID();localStorage.setItem('elisitra.did',id)}
 const ua=navigator.userAgent||'',uad=navigator.userAgentData;
@@ -1637,12 +1716,19 @@ if(!nav){
  else if((m=ua.match(/Version\/(\d+).*Safari/)))nav='Safari '+m[1];
 }
 /* Mode, langue, version */
-const mode=(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'installee':'navigateur';
+const mode='installee';
 let lang='';try{lang=LANG}catch{}
 if(!['fr','en','mg'].includes(lang))lang=/^fr/i.test(navigator.language)?'fr':/^mg/i.test(navigator.language)?'mg':'en';
 let v='';try{v=APP_VERSION}catch{}
-fetch(STATS+'/api/ping',{method:'POST',body:JSON.stringify({id,model,os,nav,mode,lang,v}),keepalive:true}).catch(()=>{})
-}catch{}})();})();
+const r=await fetch(STATS+'/api/ping',{method:'POST',body:JSON.stringify({id,model,os,nav,mode,lang,v}),keepalive:true});
+enAttente=r.status>=500
+}catch{enAttente=true}};
+/* Envoi perdu (hors ligne) : on renvoie l'état actuel dès le retour du réseau ou de l'écran. */
+addEventListener('online',()=>{if(enAttente)envoyer()});
+document.addEventListener('visibilitychange',()=>{if(enAttente&&document.visibilityState==='visible')envoyer()});
+if(SIGNAL_INSTALL)addEventListener('appinstalled',()=>envoyer());
+if(installee)envoyer();
+})();
 </script>
 <script>
 /* Alerte de mise à jour MANUELLE : compare APP_VERSION à version.json ; rien ne change sans clic de l'utilisateur */
@@ -1749,6 +1835,553 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="u
  }catch{await fin();setS(b,'err')}
 });
 window.checkForUpdate=()=>{try{localStorage.removeItem(SKIP);sessionStorage.removeItem(SKIP)}catch{}return check(true)};
+})();
+</script>
+<style>
+/* ===== Page Réglages organisée par catégories (mêmes tokens, même style monochrome) ===== */
+.spg{display:flex;flex-direction:column;gap:10px}
+.spgf{animation:spf .28s cubic-bezier(.2,.8,.2,1) both}.spgb{animation:spb .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes spf{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+@keyframes spb{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+.sph{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--tap)}
+.sph h2{flex:1;min-width:0}
+.spl{padding:0;overflow:hidden}
+.sprow{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px;text-align:left;color:var(--ink);transition:background var(--dur-2) var(--ease)}
+.sprow+.sprow{border-top:1px solid var(--line)}
+.sprow:active{transform:none;background:var(--fill)}
+.sprow .ch{flex:none;display:flex;color:var(--sub);transition:transform var(--dur-2) var(--ease)}
+.spi{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:var(--r-sm);background:var(--fill);color:var(--ink);transition:background var(--dur-2) var(--ease)}
+.spt{flex:1;min-width:0}
+.spt b{display:block;font-size:var(--fs-md);font-weight:var(--fw-sb)}
+.spt small{display:block;margin-top:2px;font-size:var(--fs-xs);font-weight:var(--fw-m);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spst,.spab{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 14px}
+.spab{justify-content:space-between;padding:10px 16px}
+.spv{font-size:var(--fs-sm);font-weight:var(--fw-m);color:var(--mut);font-variant-numeric:tabular-nums}
+.pbadge.wn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.pbadge.wn::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.sgn{display:flex;flex-direction:column;gap:2px;padding:4px 16px}
+.sgn>.lbl{display:none}
+.sgn .rmh:not(:empty){padding-bottom:12px}
+.spg .btn.ibtn,.spg .btn.upd{margin:0;justify-content:flex-start;padding:0 16px}
+.spsw{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);width:100%;min-height:52px;padding:0;color:var(--ink);font-size:var(--fs-md);font-weight:var(--fw-sb);text-align:left}
+.spsw i{position:relative;flex:none;width:52px;height:32px;box-sizing:border-box;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--fill);transition:background-color .3s ease,border-color .3s ease,box-shadow .3s ease}
+.spsw i::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--mut);box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .34s cubic-bezier(.2,.9,.3,1.15),background-color .25s ease,width .18s ease}
+.spsw:active i::after{width:24px}
+.spsw[aria-checked=true] i{background:var(--ink);border-color:var(--ink)}
+.spsw[aria-checked=true] i::after{background:var(--on);transform:translateX(20px)}
+.spsw[aria-checked=true]:active i::after{transform:translateX(16px)}
+.spsw:focus-visible{outline:none}.spsw:focus-visible i{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 22%,transparent)}
+.seg.s3{position:relative}
+.seg.s3::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 16px)/3);border-radius:var(--r-sm);background:var(--sf);box-shadow:var(--sh);transform:translateX(calc(var(--i,0)*(100% + 4px)));transition:transform .3s cubic-bezier(.3,.9,.3,1)}
+.seg.s3 button{position:relative;z-index:1;transition:color .2s}
+.seg.s3 .on{background:transparent;box-shadow:none}
+@media (hover:hover){.sprow:hover{background:var(--fill)}.sprow:hover .spi{background:var(--sf)}.sprow:hover .ch{transform:translateX(3px)}}
+</style>
+<script>
+/* Réglages par catégories : n'ajoute que la navigation et l'accessibilité ; langue, thème, rappels, code,
+   sauvegardes, installation et mises à jour utilisent exactement les mêmes fonctions et actions qu'avant. */
+(()=>{
+const L=(fr,mg,en)=>LANG=='fr'?fr:LANG=='mg'?mg:en;
+const PK='elisitra.prefs',H=document.documentElement;
+const rd=()=>{try{const o=JSON.parse(localStorage.getItem(PK));return o&&typeof o=='object'&&!Array.isArray(o)?o:{}}catch{return{}}};
+let pf=rd();
+const fsz=()=>[1,2].includes(pf.fs)?pf.fs:0;
+const apply=()=>{fsz()?H.dataset.fs=fsz():delete H.dataset.fs;pf.rm===true?H.dataset.motion='reduce':delete H.dataset.motion};
+const setP=o=>{pf={...pf,...o};try{localStorage.setItem(PK,JSON.stringify(pf))}catch{}apply()};
+const sysRM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+apply();
+
+Object.assign(P,{
+ sp_sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+ sp_bell:'<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+ sp_db:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+ sp_access:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="8" r=".9"/><path d="m8 11 4 1 4-1M12 12v3.5M10.2 19l1.8-3.5 1.8 3.5"/>',
+ sp_info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+ sp_chev:'<path d="m9 5 7 7-7 7"/>',
+ sp_upl:'<path d="M12 15V4"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 20h14"/>',
+ sp_play:'<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/>',
+ sp_copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'
+});
+
+/* État résumé de chaque catégorie */
+const bk=()=>{const r=bkRead();if(!r||!r.h||!r.at)return{k:'none'};return{k:r.h===bkHash()?'ok':'dirty',at:+r.at}};
+const notifOn=()=>/aria-checked="true"/.test(window.rmSettings?rmSettings():'');
+const thName=()=>tr({auto:'Auto',light:'Light',dark:'Dark'}[DB.theme||'auto']);
+const lgName=()=>({en:'English',fr:'Français',mg:'Malagasy'})[LANG];
+
+const PAGES=()=>[
+ {id:'pref',i:'sp_sliders',t:L('Préférences','Safidy manokana','Preferences'),
+  s:()=>`${lgName()} · ${thName()}`,
+  b:()=>`<div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}`},
+ {id:'notif',i:'sp_bell',t:L('Notifications','Filazana','Notifications'),
+  s:()=>typeof Notification=='undefined'?L('Non disponibles','Tsy misy','Unavailable'):notifOn()?L('Activées','Mandeha','On'):L('Désactivées','Tapaka','Off'),
+  b:()=>`<div class="card sgn">${window.rmSettings?rmSettings():''}</div>`},
+ {id:'sec',i:'shieldlock',t:L('Sécurité et confidentialité','Fiarovana sy tsiambaratelo','Security and privacy'),
+  s:()=>DB.hp?L('Code activé','Mandeha ny kaody','Code on'):L('Aucun code','Tsy misy kaody','No code'),
+  b:()=>{const on=!!DB.hp;return`<button class="btn o prow" data-a="fd-pin">${ic('lock',18)}<span class="pl">${L('Code et verrouillage','Kaody sy fanidiana','Code and locking')}</span><span class="pbadge${on?' on':''}">${on?L('Activé','Mandeha','On'):L('Aucun','Tsy misy','Off')}</span></button>
+<p class="rmh">${on?L('Le code protège l’affichage des dossiers masqués et l’export. Les notes restent non chiffrées sur cet appareil.','Miaro ny fampisehoana ny lahatahiry miafina sy ny fanondranana ny kaody. Tsy misy fanafenana ny fanamarihana ao amin’ity fitaovana ity.','The code protects the display of hidden folders and export. Notes stay unencrypted on this device.'):L('Sans code, tout le monde peut afficher les dossiers masqués. Crées-en un pour les protéger.','Raha tsy misy kaody, azon’ny rehetra aseho ny lahatahiry miafina. Mamorona kaody hiarovana azy ireo.','Without a code, anyone can show hidden folders. Create one to protect them.')}</p>
+<p class="rmh">${L('Tes tâches, notes et événements restent enregistrés sur cet appareil. Seul le titre des tâches avec rappel peut être envoyé au serveur e-Lisitra si tu actives les notifications.','Mijanona ao amin’ity fitaovana ity ny asa, ny fanamarihana ary ny hetsika. Ny lohatenin’ny asa misy fampahatsiahivana ihany no mety halefa any amin’ny serveur e-Lisitra raha alefanao ny filazana.','Your tasks, notes and events stay on this device. Only the title of tasks with a reminder may be sent to the e-Lisitra server if you turn on notifications.')}</p>`}},
+ {id:'data',i:'sp_db',t:L('Données et sauvegarde','Angona sy tahiry','Data and backup'),
+  s:()=>{const b=bk().k;return b=='none'?L('Aucune sauvegarde','Tsy mbola nisy tahiry','No backup yet'):b=='ok'?L('Sauvegarde à jour','Tahiry vaovao','Backup up to date'):L('Modifications à sauvegarder','Misy fanovana tsy voatahiry','Changes not backed up')},
+  b:()=>{const b=bk();return`<div class="card spst"><i class="spi">${ic('sp_db',20)}</i><span class="spt"><b>${L('Dernière sauvegarde','Tahiry farany','Last backup')}</b><small>${b.k=='none'?L('Aucune pour le moment','Mbola tsy misy','None yet'):ago(b.at)}</small></span>${b.k=='ok'?`<span class="pbadge on">${L('À jour','Vaovao','Up to date')}</span>`:b.k=='dirty'?`<span class="pbadge wn">${L('À sauvegarder','Tokony hotahiry','To back up')}</span>`:''}</div>
+<button class="btn o prow" data-a="exp">${ic('download',18)}<span class="pl">${tr('Export backup')}</span></button><button class="btn o prow" data-a="imp">${ic('sp_upl',18)}<span class="pl">${tr('Import backup')}</span></button>
+<p class="rmh">${L('Une sauvegarde est un fichier .json enregistré sur ton appareil. Importer remplace les données actuelles, après confirmation.','Rakitra .json voatahiry ao amin’ny fitaovanao ny tahiry. Ny fampidirana dia mamadika ny angona ankehitriny, aorian’ny fanamafisana.','A backup is a .json file saved on your device. Importing replaces the current data, after confirmation.')}</p>`}},
+ {id:'acc',i:'sp_access',t:L('Accessibilité','Fanamorana ny fampiasana','Accessibility'),
+  s:()=>[L('Texte normal','Soratra mahazatra','Normal text'),L('Grand texte','Soratra lehibe','Large text'),L('Très grand texte','Soratra lehibe be','Extra large text')][fsz()]+(sysRM()||pf.rm===true?' · '+L('Animations réduites','Fihetsika voafetra','Reduced motion'):''),
+  b:()=>{const f=fsz(),sys=sysRM(),on=sys||pf.rm===true;return`<div class="lbl">${L('Taille du texte','Habe ny soratra','Text size')}</div><div class="seg lang s3" style="--i:${f}" role="group" aria-label="${L('Taille du texte','Habe ny soratra','Text size')}">${[L('Normal','Mahazatra','Normal'),L('Grand','Lehibe','Large'),L('Très grand','Lehibe be','Extra large')].map((n,i)=>`<button class="${i==f?'on':''}" data-a="sp-fs" data-v="${i}" aria-pressed="${i==f}">${n}</button>`).join('')}</div>
+<div class="card sgn"><button type="button" class="spsw" data-a="sp-rm" role="switch" aria-checked="${on}"${sys?' aria-disabled="true"':''}><span>${L('Réduire les animations','Ahena ny fihetsika','Reduce motion')}</span><i aria-hidden="true"></i></button><p class="rmh">${sys?L('Ton appareil demande déjà de réduire les animations.','Efa angatahin’ny fitaovanao ny hampihena ny fihetsika.','Your device already asks to reduce motion.'):L('Limite les transitions et les mouvements à l’écran.','Mampihena ny fiovan’ny sary sy ny hetsika eo amin’ny efijery.','Limits on-screen transitions and movement.')}</p></div>`}},
+ {id:'about',i:'sp_info',t:L('À propos et assistance','Mombamomba sy fanampiana','About and support'),
+  s:()=>L('Version ','Dikan-teny ','Version ')+APP_VERSION,
+  b:()=>`<div class="card spab"><div class="brand"><i class="logo" role="img" aria-label="e-lisitra"></i></div><span class="spv">${L('Version','Dikan-teny','Version')} ${APP_VERSION}</span></div>
+${window.updBtn?updBtn():''}${window.installBtn?installBtn():''}
+<div class="lbl">${L('Assistance','Fanampiana','Support')}</div>
+<button class="btn o prow" data-a="sp-intro">${ic('sp_play',18)}<span class="pl">${L('Revoir la présentation','Hijery indray ny fampahafantarana','Replay the introduction')}</span></button>
+<button class="btn o prow" data-a="sp-diag">${ic('sp_copy',18)}<span class="pl">${L('Copier les infos techniques','Adikao ny fampahalalana ara-teknika','Copy technical info')}</span></button>
+<button class="btn o prow" data-a="sp-diag-view" aria-expanded="false" aria-controls="dgp">${ic('sp_info',18)}<span class="pl">${L('Aperçu du rapport','Jereo aloha ny tatitra','Preview the report')}</span></button>
+<div id="dgp" aria-live="polite"></div>
+<p class="rmh">${L('Génère un rapport de diagnostic (état de l’appli, stockage, hors ligne, erreurs récentes). Il ne contient ni tes tâches, ni tes notes, ni le nom de tes projets, ni aucun code.','Mamoaka tatitra famintinana (toetry ny rindrambaiko, fitahirizana, tsy misy aterineto, hadisoana vao haingana). Tsy misy ny asa, ny fanamarihana, ny anaran’ny tetikasa na kaody ao.','Generates a diagnostic report (app state, storage, offline, recent errors). It contains none of your tasks, notes or project names, and no code.')}</p>`}
+];
+
+const home=()=>`<h2>${tr('Settings')}</h2><div class="card spl">${PAGES().map(p=>`<button class="sprow" data-a="sp" data-v="${p.id}"><i class="spi">${ic(p.i,20)}</i><span class="spt"><b>${p.t}</b><small>${p.s()}</small></span><span class="ch">${ic('sp_chev',18)}</span></button>`).join('')}</div><button class="btn" data-a="sheet">${tr('Close')}</button>`;
+const page=p=>`<div class="sph"><button class="ib" data-a="sp" data-v="" aria-label="${L('Retour','Hiverina','Back')}">${ic('back')}</button><h2>${p.t}</h2></div>${p.b()}<button class="btn" data-a="sheet">${tr('Close')}</button>`;
+const view=()=>{const pg=PAGES().find(p=>p.id==S.sp),an=S.spAnim;S.spAnim='';
+ return`<div class="spg${an=='f'?' spgf':an=='b'?' spgb':''}">${pg?page(pg):home()}</div><input type="file" id="imf" accept=".json,application/json" hidden>`};
+
+/* Appelé par sheet('set') : ouverture neuve = accueil ; mise à jour sur place (langue, thème…) = même page, sans clignotement */
+window.settingsOpen=e=>{
+ const was=e.classList.contains('on'),box=e.firstElementChild,a=document.activeElement;
+ if(!was)S.sp='';
+ const fa=was&&a&&e.contains(a)&&a.dataset&&a.dataset.a?[a.dataset.a,a.dataset.v||'']:null;
+ const html=view();
+ if(was&&box&&box.dataset.sp)box.innerHTML=html;else e.innerHTML=`<div data-sp="1">${html}</div>`;
+ e.classList.add('on');
+ if(fa){const n=e.querySelector(`[data-a="${fa[0]}"][data-v="${fa[1]}"]`)||(fa[1]===''?e.querySelector(`[data-a="${fa[0]}"]:not([data-v])`):null);if(n)n.focus({preventScroll:true})}
+};
+
+const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch{try{const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;opacity:0';document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();return ok}catch{return false}}};
+
+document.addEventListener('click',async e=>{
+ const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,v=a.dataset.v;
+ if(k=='sp'){S.spAnim=v?'f':'b';if(v)S.spLast=v;S.sp=v||'';sheet('set');
+  const sh=$('#sheet'),box=sh.firstElementChild;if(box)box.scrollTop=0;
+  const n=v?sh.querySelector('.sph .ib'):sh.querySelector(`[data-a="sp"][data-v="${S.spLast}"]`);if(n)n.focus({preventScroll:true});return}
+ if(k=='sp-fs'){const n=+v,sg=a.parentNode;setP({fs:n});sg.style.setProperty('--i',n);sg.querySelectorAll('button').forEach(b=>{const on=b===a;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});return}
+ if(k=='sp-rm'){if(a.getAttribute('aria-disabled')=='true')return;const on=a.getAttribute('aria-checked')!='true';setP({rm:on});a.setAttribute('aria-checked',on);return}
+ if(k=='sp-intro'){sheet();S.scr='w1';render(1);return}
+ if(k=='sp-diag'){window.Diag?Diag.copy(a,copy):toast(L('Copie impossible','Tsy afaka nadika','Couldn’t copy'));return}
+ if(k=='sp-diag-view'){if(window.Diag)Diag.view(a);return}
+});
+})();
+</script>
+<script>
+/* Onboarding : transitions slide + fondu, swipe, arrivée fluide sur Today.
+   Animations uniquement : aucune donnée, langue ni logique existante n'est modifiée. */
+(()=>{
+const OB=['w1','w2','w3'],root=document.documentElement,$=s=>document.querySelector(s);
+const EZ='var(--ease,cubic-bezier(.22,1,.36,1))';
+const rm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||root.dataset.motion==='reduce';
+const inOb=()=>OB.indexOf(S.scr)>-1,idx=()=>OB.indexOf(S.scr);
+let busy=false,mine=false,fadeNext=false,last=S.scr;
+const sp=w=>w?[...w.querySelectorAll(':scope>.ill,:scope>h2,:scope>p')]:[];
+const clear=els=>els.forEach(e=>{e.style.animation='';e.style.transition='';e.style.transform='';e.style.opacity='';e.style.removeProperty('--dx')});
+const pulse=b=>{b.classList.remove('obp');void b.offsetWidth;b.classList.add('obp');setTimeout(()=>b.classList.remove('obp'),300)};
+
+/* Première apparition d'un écran d'onboarding (ouverture ou « Revoir la présentation ») */
+function enterOb(){
+ const v=$('#view'),w=v.querySelector('.wl');if(!w||rm())return;
+ v.style.animation='none';
+ const els=[...w.querySelectorAll(':scope>.ill,:scope>.dots,:scope>h2,:scope>p,:scope>.btn')];
+ els.forEach((e,i)=>{e.style.animation=`obUp .42s ${EZ} ${i*50}ms both`});
+ setTimeout(()=>clear(els),420+els.length*50+40);
+}
+
+/* Passage d'un écran à l'autre : sortie (≈200 ms) puis entrée (≈360 ms), points synchronisés */
+function slide(to,dir){
+ const from=idx();
+ if(busy||to===from||to<0||to>2)return;
+ busy=true;
+ const v=$('#view'),w=v.querySelector('.wl');
+ const swap=anim=>{
+  mine=true;S.scr=OB[to];render();mine=false;last=S.scr;v.scrollTop=0;
+  const nw=v.querySelector('.wl');
+  if(!nw||!anim){busy=false;return}
+  const ds=[...nw.querySelectorAll('.dots i')];
+  ds.forEach((d,i)=>d.classList.toggle('on',i===from));void nw.offsetWidth;ds.forEach((d,i)=>d.classList.toggle('on',i===to));
+  const ins=sp(nw);
+  ins.forEach((e,i)=>{e.style.setProperty('--dx',dir*24+'px');e.style.animation=`obIn .36s ${EZ} ${i*40}ms both`});
+  setTimeout(()=>{clear(ins);busy=false},360+ins.length*40+30);
+ };
+ if(rm()||!w){swap(false);return}
+ sp(w).forEach(e=>{e.style.transition='transform .2s ease,opacity .2s ease';e.style.transform=`translate3d(${-dir*24}px,0,0)`;e.style.opacity='0'});
+ setTimeout(()=>swap(true),200);
+}
+
+/* « Get started » / « Skip » : fondu de l'onboarding puis apparition échelonnée de Today */
+function finish(){
+ if(busy)return;busy=true;
+ const v=$('#view'),w=v.querySelector('.wl');
+ const go=()=>{
+  DB.onb=1;save();S.scr='app';S.tab='Today';
+  mine=true;render();mine=false;last=S.scr;v.scrollTop=0;
+  if(rm()){busy=false;return}
+  const kids=[...v.children],t=$('#tabs');
+  kids.forEach((e,i)=>{e.style.animation=`obUp .44s ${EZ} ${Math.min(i,8)*55}ms both`});
+  if(!t.hidden)t.classList.add('obt');
+  setTimeout(()=>{clear(kids);t.classList.remove('obt');busy=false},1000);
+ };
+ if(rm()||!w){go();return}
+ w.style.transition='opacity .26s ease,transform .26s ease';w.style.opacity='0';w.style.transform='scale(.985)';
+ setTimeout(go,260);
+}
+
+/* Clics : interceptés en capture pendant l'onboarding (anti double-clic inclus) */
+addEventListener('click',e=>{
+ if(!inOb())return;
+ const a=e.target.closest&&e.target.closest('[data-a]');if(!a)return;
+ const k=a.dataset.a;
+ if(busy){e.preventDefault();e.stopImmediatePropagation();return}
+ if(k==='lang'){fadeNext=true;setTimeout(()=>{fadeNext=false},0);return}
+ if(k!=='go'&&k!=='start')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(a.classList.contains('btn')||a.classList.contains('skip'))pulse(a);
+ if(k==='go')slide(OB.indexOf(a.dataset.v),1);else finish();
+},true);
+
+/* Swipe horizontal avec suivi du doigt */
+{
+ const v=$('#view');let sx=0,sy=0,st=0,lock=0,drag=null;
+ const back=els=>{els.forEach(e=>{e.style.transition='transform .25s ease,opacity .25s ease';e.style.transform='';e.style.opacity=''});setTimeout(()=>clear(els),280)};
+ v.addEventListener('touchstart',e=>{
+  if(busy||!inOb()||e.touches.length!==1||$('#sheet.on')){drag=null;return}
+  const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=e.timeStamp;lock=0;drag=sp(v.querySelector('.wl'));
+ },{passive:true});
+ v.addEventListener('touchmove',e=>{
+  if(!drag)return;
+  const t=e.touches[0],mx=t.clientX-sx,my=t.clientY-sy;
+  if(!lock){
+   if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){drag=null;return}
+   if(Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2)lock=1;else return;
+  }
+  const i=idx(),edge=(mx>0&&i===0)||(mx<0&&i===2),dx=mx*(edge?.12:.5);
+  drag.forEach(el=>{el.style.transition='none';el.style.transform=`translate3d(${dx}px,0,0)`;el.style.opacity=1-Math.min(Math.abs(dx)/260,.45)});
+ },{passive:true});
+ const end=e=>{
+  if(!drag)return;const els=drag;drag=null;if(!lock)return;
+  const mx=(e.changedTouches&&e.changedTouches[0]?e.changedTouches[0].clientX:sx)-sx,
+        vel=Math.abs(mx)/Math.max(1,e.timeStamp-st),i=idx(),dir=mx<0?1:-1,to=i+dir;
+  if(e.type!=='touchcancel'&&(Math.abs(mx)>60||(Math.abs(mx)>25&&vel>.5))&&to>=0&&to<=2)slide(to,dir);
+  else back(els);
+ };
+ v.addEventListener('touchend',end,{passive:true});v.addEventListener('touchcancel',end,{passive:true});
+}
+
+/* Changement de langue : simple fondu du texte (sans saut) ; entrée depuis « Revoir la présentation » */
+{
+ const _r=window.render;
+ window.render=function(){
+  const prev=last,r=_r.apply(this,arguments);
+  if(!mine){
+   if(inOb()&&OB.indexOf(prev)<0)enterOb();
+   else if(inOb()&&fadeNext&&!rm()){const els=sp($('#view .wl'));els.forEach(e=>{e.style.animation='obFade .24s ease both'});setTimeout(()=>clear(els),260)}
+  }
+  last=S.scr;return r;
+ };
+}
+if(inOb())enterOb();
+})();
+</script>
+<script>
+/* Rapport technique e-Lisitra : collecte, vérifications, aperçu, copie.
+   Confidentialité : uniquement des compteurs et des états. Jamais le contenu des tâches, notes, projets, événements,
+   ni code, identifiant, nom d'hôte, modèle d'appareil ou agent utilisateur complet. */
+(()=>{
+const L3=(fr,mg,en)=>LANG=='fr'?fr:LANG=='mg'?mg:en;
+const R=(fr,en)=>LANG=='en'?en:fr;                       /* langue du rapport : français (anglais si l'app est en anglais) */
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const clip=(s,n)=>String(s==null?'':s).replace(/\s+/g,' ').slice(0,n);
+const wait=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+const safe=async(f,d)=>{try{return await f()}catch{return d}};
+const NA=()=>R('non disponible','unavailable');
+const yn=b=>b==null?NA():b?R('oui','yes'):R('non','no');
+const bytes=n=>{if(n==null)return NA();const u=R(['o','Ko','Mo','Go'],['B','KB','MB','GB']);let i=0,v=n;while(v>=1024&&i<3){v/=1024;i++}return(i?v.toFixed(v<10?2:1):v)+' '+u[i]};
+const stamp=d=>{const o=-d.getTimezoneOffset(),a=Math.abs(o);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+' (UTC'+(o>=0?'+':'-')+pad(a/60|0)+':'+pad(a%60)+')'};
+const short=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable-512.png'];
+const PROBE=['manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable-512.png','version.json'];
+const key=()=>typeof KEY!='undefined'?KEY:'elisitra.v1';
+
+/* ---------- Environnement ---------- */
+async function env(){
+ const ua=navigator.userAgent||'',u=navigator.userAgentData;
+ const he=u&&u.getHighEntropyValues?await safe(()=>wait(u.getHighEntropyValues(['platformVersion','fullVersionList']),1500),{}):{};
+ const pv=he.platformVersion,plat=u&&u.platform;let os=null,m;
+ if(/Android/i.test(ua)){m=ua.match(/Android ([\d.]+)/);const v=pv&&plat=='Android'?pv.replace(/(\.0)+$/,''):m?m[1]:null;os='Android'+(v?' '+v:'')+(!pv&&/Chrome\//.test(ua)?R(' (approximatif)',' (approximate)'):'')}
+ else if(/iPhone|iPad|iPod/.test(ua)){m=ua.match(/OS (\d+)[_.](\d+)/);os='iOS'+(m?' '+m[1]+'.'+m[2]:'')}
+ else if(/Windows/.test(ua)){const mj=pv&&plat=='Windows'?parseInt(pv):NaN;m=ua.match(/Windows NT ([\d.]+)/);os=mj>=13?'Windows 11':mj>=1?'Windows 10':'Windows'+(m?' (NT '+m[1]+')':'')}
+ else if(/Mac OS X/.test(ua)){m=ua.match(/Mac OS X (\d+)[_.](\d+)/);os='macOS'+(pv&&plat=='macOS'?' '+pv:m?' '+m[1]+'.'+m[2]:'')}
+ else if(/CrOS/.test(ua))os='ChromeOS';
+ else if(/Linux/.test(ua))os='Linux';
+ let br=null,bv=null;const fl=he.fullVersionList||(u&&u.brands)||[];
+ const real=fl.find(b=>!/Not.?A.?Brand|Chromium/i.test(b.brand)),chromium=fl.find(b=>/Chromium/i.test(b.brand));
+ const brave=await safe(()=>navigator.brave&&navigator.brave.isBrave?wait(navigator.brave.isBrave(),800):false,false);
+ if(brave){br='Brave';bv=chromium&&chromium.version}
+ else if(real){br=real.brand.replace(/^Google /,'');bv=real.version}
+ else if(m=ua.match(/(EdgA?|EdgiOS)\/([\d.]+)/)){br='Edge';bv=m[2]}
+ else if(m=ua.match(/OPR\/([\d.]+)/)){br='Opera';bv=m[1]}
+ else if(m=ua.match(/SamsungBrowser\/([\d.]+)/)){br='Samsung Internet';bv=m[1]}
+ else if(m=ua.match(/(Firefox|FxiOS)\/([\d.]+)/)){br='Firefox';bv=m[2]}
+ else if(m=ua.match(/CriOS\/([\d.]+)/)){br='Chrome (iOS)';bv=m[1]}
+ else if(m=ua.match(/Chrome\/([\d.]+)/)){br='Chrome/Chromium';bv=m[1]}
+ else if(m=ua.match(/Version\/([\d.]+).*Safari/)){br='Safari';bv=m[1]}
+ else if(chromium){br='Chromium';bv=chromium.version}
+ const dm=q=>{try{return matchMedia('(display-mode: '+q+')').matches}catch{return false}};
+ let inst;
+ if(navigator.standalone===true||dm('standalone'))inst=R('PWA installée (mode autonome)','Installed PWA (standalone)');
+ else if(dm('fullscreen'))inst=R('PWA installée (plein écran)','Installed PWA (fullscreen)');
+ else if(dm('minimal-ui')||dm('window-controls-overlay'))inst=R('PWA installée (interface minimale)','Installed PWA (minimal UI)');
+ else if(/^android-app:/.test(document.referrer))inst=R('Application Android (TWA)','Android app (TWA)');
+ else inst=R('Navigateur (non installée)','Browser (not installed)');
+ let ori=null;try{ori=(screen.orientation&&screen.orientation.type||'').replace(/-.*/,'')||(matchMedia('(orientation:portrait)').matches?'portrait':'landscape')}catch{}
+ return{os,br,bv,inst,ori,online:navigator.onLine,loc:navigator.language||null}
+}
+
+/* ---------- Stockage ---------- */
+async function storage(){
+ const o={ls:false,keys:0,bytes:0,recov:0,main:null,mainBytes:null,est:null,persisted:null,idb:typeof indexedDB!='undefined',imgdb:null};
+ try{const k='elisitra.diag.t',v=String(Date.now());localStorage.setItem(k,v);o.ls=localStorage.getItem(k)===v;localStorage.removeItem(k)}catch(e){o.ls=false;o.lsErr=e&&e.name||'Error'}
+ if(o.ls){
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('elisitra')==0){o.keys++;o.bytes+=(k.length+(localStorage.getItem(k)||'').length)*2;if(k.indexOf('.recovery-')>0)o.recov++}}}catch{}
+  try{const raw=localStorage.getItem(key());
+   if(raw==null)o.main='absent';
+   else{o.mainBytes=new Blob([raw]).size;const d=JSON.parse(raw);o.main=d&&typeof d=='object'&&!Array.isArray(d)&&['tasks','projects','notes'].every(k=>d[k]===undefined||Array.isArray(d[k]))?'ok':'invalid'}}
+  catch{o.main='invalid'}
+ }
+ if(navigator.storage&&navigator.storage.estimate){const e=await safe(()=>wait(navigator.storage.estimate(),1500),null);if(e&&e.quota)o.est={usage:e.usage||0,quota:e.quota}}
+ if(navigator.storage&&navigator.storage.persisted)o.persisted=await safe(()=>wait(navigator.storage.persisted(),1500),null);
+ if(o.idb&&indexedDB.databases){const l=await safe(()=>wait(indexedDB.databases(),1500),null);if(l)o.imgdb=l.some(d=>d.name=='elisitra-img')}
+ return o
+}
+
+/* ---------- Service Worker et cache ---------- */
+async function sw(){
+ const o={supported:'serviceWorker' in navigator,secure:window.isSecureContext===true,proto:location.protocol,missing:[],names:0,cachesApi:'caches' in window};
+ if(o.supported){
+  o.controller=!!navigator.serviceWorker.controller;
+  const reg=await safe(()=>wait(navigator.serviceWorker.getRegistration(),2000),undefined);
+  if(reg){o.reg=true;o.state=reg.active?reg.active.state:reg.installing?'installing':reg.waiting?'waiting':null;o.waiting=!!reg.waiting;o.installing=!!reg.installing}
+  else o.reg=reg===undefined?null:false;
+ }
+ if(o.cachesApi){
+  const ks=await safe(()=>wait(caches.keys(),2000),null);
+  if(ks){o.names=ks.filter(k=>/^elisitra/.test(k)).length;o.cacheOk=true;
+   for(const p of SHELL){const hit=await safe(()=>wait(caches.match(new URL(p,location.href).href,{ignoreSearch:true}),1500),null);if(!hit)o.missing.push(p)}}
+ }
+ return o
+}
+
+/* ---------- Chargement des ressources (requête réelle, 3 s max) ---------- */
+async function resources(){
+ if(location.protocol=='file:')return{skipped:true};
+ const out=[];
+ await Promise.all(PROBE.map(async p=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),3000);
+  try{const r=await fetch(p,{cache:'no-cache',signal:c.signal});out.push({p,ok:r.ok,s:r.status})}
+  catch{out.push({p,ok:false,s:0,why:c.signal.aborted?'timeout':'network'})}finally{clearTimeout(t)}}));
+ return{list:out}
+}
+
+/* ---------- Fonctions principales (rendu à blanc, sans toucher à l'écran ni aux données) ---------- */
+function features(){
+ const r={views:[],dom:[],db:true};
+ try{for(const n of['Today','Notes','Projects','Calendar','Progress']){
+  try{const h=typeof V!='undefined'&&V[n]();if(typeof h!='string'||!h)throw new Error('empty');r.views.push({n,ok:true})}
+  catch(e){r.views.push({n,ok:false,m:clip((e&&e.name||'Error')+': '+(e&&e.message||''),90)})}}}catch{}
+ ['#view','#tabs','#sheet','#toast'].forEach(s=>{if(!$(s))r.dom.push(s)});
+ try{r.db=['tasks','projects','notes','events'].every(k=>Array.isArray(DB[k]))}catch{r.db=false}
+ return r
+}
+
+/* ---------- Journal d'erreurs ---------- */
+function scrubber(){
+ const set=new Set();
+ try{const add=s=>{s=String(s||'').trim();if(s.length>=4)set.add(s)};
+  DB.tasks.forEach(t=>add(t.t));DB.projects.forEach(p=>add(p.n));DB.events.forEach(e=>add(e.t));
+  DB.notes.forEach(n=>{add((n.body||'').split('\n')[0].replace(/^#+\s*/,''));String(n.body||'').split('\n').forEach(l=>add(l))});(DB.folders||[]).forEach(f=>add(f.n))}catch{}
+ const list=[...set].sort((a,b)=>b.length-a.length).slice(0,400);
+ return s=>{s=String(s||'').replace(/https?:\/\/[^\s)'"]+/gi,u=>'[url]'+(u.split('?')[0].split('/').pop()||'')).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[email]');
+  list.forEach(x=>{if(s.includes(x))s=s.split(x).join('…')});
+  try{[location.hostname,location.origin].forEach(h=>{if(h&&h.length>3)s=s.split(h).join('[site]')})}catch{}
+  return s}
+}
+function errors(){
+ let a=[];try{a=JSON.parse(localStorage.getItem('elisitra.errlog'))||[]}catch{}
+ const now=Date.now(),sc=scrubber();
+ return(Array.isArray(a)?a:[]).filter(x=>x&&typeof x.t=='number'&&now-x.t<7*864e5).slice(-10)
+  .map(x=>({t:x.t,k:x.k=='res'?'res':x.k=='promise'?'promise':'js',m:sc(clip(x.m,140)),w:sc(clip(x.w,60)),n:Math.min(+x.n||1,999)}))
+}
+
+/* ---------- Assemblage ---------- */
+async function build(){
+ const now=new Date();
+ const[E,St,W,Rs]=await Promise.all([safe(env,{}),safe(storage,{ls:false}),safe(sw,{}),safe(resources,{})]);
+ const F=features(),ER=errors(),C=[];
+ const add=(id,label,st,detail)=>C.push({id,label,st,detail});
+ const cnt=k=>{try{return Array.isArray(DB[k])?DB[k].length:null}catch{return null}};
+ const nt=cnt('tasks'),np=cnt('projects'),nn=cnt('notes'),ne=cnt('events');
+ const pf=(()=>{try{const o=JSON.parse(localStorage.getItem('elisitra.prefs'));return o&&typeof o=='object'?o:{}}catch{return{}}})();
+ let corruptNow=false,lockedNow=false;try{corruptNow=!!corrupt;lockedNow=!!locked}catch{}
+
+ /* 1. Stockage */
+ if(!St.ls||lockedNow)add('ls',R('Stockage local','Local storage'),'err',R('Écriture impossible : les données ne seront pas conservées'+(St.lsErr?' ('+St.lsErr+')':''),'Cannot write: data will not be kept'+(St.lsErr?' ('+St.lsErr+')':'')));
+ else add('ls',R('Stockage local','Local storage'),'ok',R('Lecture et écriture fonctionnent','Read and write work'));
+ if(St.ls){
+  if(corruptNow)add('data',R('Données principales','Main data'),'err',R('Des données abîmées ont été détectées au chargement (copie de secours conservée)','Damaged data was detected at load (a recovery copy was kept)'));
+  else if(St.main=='invalid'||!F.db)add('data',R('Données principales','Main data'),'err',R('Structure invalide (tâches, projets ou notes illisibles)','Invalid structure (tasks, projects or notes unreadable)'));
+  else if(St.main=='absent')add('data',R('Données principales','Main data'),'warn',R('Aucune donnée enregistrée dans ce navigateur','No data saved in this browser'));
+  else if(St.recov>0)add('data',R('Données principales','Main data'),'warn',R('Structure valide ; '+St.recov+' copie(s) de secours présente(s) (anciens incidents)',"Valid structure; "+St.recov+' recovery cop'+(St.recov>1?'ies':'y')+' present (past incidents)'));
+  else add('data',R('Données principales','Main data'),'ok',R('Structure valide','Valid structure'));
+ }
+ if(St.est){const p=St.est.usage/St.est.quota*100;
+  add('quota',R('Espace de stockage','Storage space'),p>95?'err':p>80?'warn':'ok',bytes(St.est.usage)+R(' utilisés sur ',' used of ')+bytes(St.est.quota)+' ('+(p<0.1?'<0,1':p.toFixed(1).replace(/\.0$/,''))+' %)')}
+ else add('quota',R('Espace de stockage','Storage space'),'na',R('Estimation non fournie par ce navigateur','Estimate not provided by this browser'));
+ if(St.persisted==null)add('persist',R('Stockage persistant','Persistent storage'),'na',R('Information non fournie par ce navigateur','Not reported by this browser'));
+ else add('persist',R('Stockage persistant','Persistent storage'),St.persisted?'ok':'warn',St.persisted?R('Les données ne sont pas effacées automatiquement','Data is not cleared automatically'):R('Non accordé : le navigateur peut effacer les données si l’espace manque ; pense à exporter une sauvegarde','Not granted: the browser may clear data when space runs low; consider exporting a backup'));
+ add('idb',R('Images des notes (IndexedDB)','Note images (IndexedDB)'),St.idb?'ok':'warn',St.idb?R('Disponible','Available'):R('Indisponible : les images ne pourront pas être enregistrées','Unavailable: images cannot be saved'));
+
+ /* 2. Service Worker / hors ligne */
+ const swL=R('Service Worker','Service Worker'),offL=R('Mode hors ligne','Offline mode');
+ if(!W.proto){add('sw',swL,'na',R('Vérification impossible','Check not possible'));add('off',offL,'na',R('Vérification impossible','Check not possible'))}
+ else if(W.proto=='file:'){add('sw',swL,'na',R('Non applicable : page ouverte depuis un fichier local (file://)','Not applicable: page opened from a local file (file://)'));add('off',offL,'na',R('Non applicable en ouverture locale','Not applicable for local files'))}
+ else{
+  if(!W.supported)add('sw',swL,'warn',R('Non pris en charge par ce navigateur','Not supported by this browser'));
+  else if(!W.secure)add('sw',swL,'warn',R('Contexte non sécurisé (HTTPS requis)','Insecure context (HTTPS required)'));
+  else if(W.reg===null)add('sw',swL,'na',R('État non lisible','State not readable'));
+  else if(!W.reg)add('sw',swL,'warn',R('Aucun Service Worker enregistré : recharge la page une fois en ligne','No Service Worker registered: reload the page once while online'));
+  else if(W.state&&W.state!='activated')add('sw',swL,'warn',R('État : '+W.state,'State: '+W.state));
+  else if(W.waiting)add('sw',swL,'warn',R('Une mise à jour est en attente d’activation','An update is waiting to activate'));
+  else if(!W.controller)add('sw',swL,'warn',R('Actif, mais la page n’est pas encore contrôlée : recharge-la une fois','Active, but this page is not controlled yet: reload once'));
+  else add('sw',swL,'ok',R('Actif et contrôle la page','Active and controlling the page'));
+  if(!W.supported||!W.secure)add('off',offL,'warn',R('Indisponible sans Service Worker','Unavailable without a Service Worker'));
+  else if(!W.cacheOk)add('off',offL,'na',R('Cache non lisible','Cache not readable'));
+  else if(!W.reg)add('off',offL,'warn',R('Pas encore prêt (Service Worker absent)','Not ready yet (no Service Worker)'));
+  else if(W.missing.length)add('off',offL,'warn',R('Fichiers essentiels absents du cache : ','Essential files missing from cache: ')+W.missing.join(', '));
+  else add('off',offL,'ok',R('Prêt : '+SHELL.length+'/'+SHELL.length+' fichiers essentiels en cache','Ready: '+SHELL.length+'/'+SHELL.length+' essential files cached'));
+ }
+
+ /* 3. Ressources */
+ if(Rs.skipped)add('res',R('Chargement des ressources','Resource loading'),'na',R('Non vérifié : page ouverte depuis un fichier local','Not checked: page opened from a local file'));
+ else if(!Rs.list)add('res',R('Chargement des ressources','Resource loading'),'na',R('Vérification impossible','Check not possible'));
+ else{const bad=Rs.list.filter(x=>!x.ok),hard=bad.filter(x=>x.s>=400);
+  if(!bad.length)add('res',R('Chargement des ressources','Resource loading'),'ok',R(Rs.list.length+'/'+Rs.list.length+' ressources chargées',Rs.list.length+'/'+Rs.list.length+' resources loaded'));
+  else add('res',R('Chargement des ressources','Resource loading'),hard.length?'err':'warn',bad.map(x=>x.p+' ('+(x.s?'HTTP '+x.s:x.why=='timeout'?R('délai dépassé','timed out'):R('inaccessible','unreachable'))+')').join(', '));
+ }
+ const rErr=ER.filter(x=>x.k=='res'),jErr=ER.filter(x=>x.k!='res');
+ add('reserr',R('Erreurs de chargement (7 j)','Load errors (7 d)'),rErr.length?'warn':'ok',rErr.length?R(rErr.length+' enregistrée(s) : voir la liste plus bas',rErr.length+' logged: see the list below'):R('Aucune','None'));
+ add('jserr',R('Erreurs JavaScript (7 j)','JavaScript errors (7 d)'),jErr.length?'warn':'ok',jErr.length?R(jErr.length+' enregistrée(s) : voir la liste plus bas',jErr.length+' logged: see the list below'):R('Aucune','None'));
+ try{const f=document.fonts&&document.fonts.check;add('font',R('Police Geist','Geist font'),f?(document.fonts.check('16px Geist')?'ok':'warn'):'na',f?(document.fonts.check('16px Geist')?R('Chargée','Loaded'):R('Non chargée (police de secours utilisée)','Not loaded (fallback font used)')):R('Non vérifiable','Not checkable'))}catch{}
+
+ /* 4. Fonctions principales */
+ const badV=F.views.filter(x=>!x.ok);
+ if(typeof V=='undefined')add('feat',R('Fonctions principales','Main features'),'na',R('Non vérifiable','Not checkable'));
+ else if(badV.length||F.dom.length)add('feat',R('Fonctions principales','Main features'),'err',[badV.length?R('Écrans en échec : ','Failing screens: ')+badV.map(x=>x.n+' ['+x.m+']').join(', '):'',F.dom.length?R('Éléments manquants : ','Missing elements: ')+F.dom.join(', '):''].filter(Boolean).join(' · '));
+ else add('feat',R('Fonctions principales','Main features'),'ok',R('Les 5 écrans (Today, Notes, Tâches, Calendar, Progress) se construisent sans erreur','All 5 screens (Today, Notes, Tasks, Calendar, Progress) build without errors'));
+ if(typeof Notification=='undefined')add('notif',R('Notifications','Notifications'),'na',R('Non prises en charge par ce navigateur','Not supported by this browser'));
+ else{const p=Notification.permission;add('notif',R('Notifications','Notifications'),p=='denied'?'warn':'ok',p=='granted'?R('Autorisées','Allowed'):p=='denied'?R('Bloquées : les rappels ne s’afficheront pas','Blocked: reminders will not show'):R('Pas encore demandées','Not requested yet'))}
+
+ /* Verdict */
+ const cE=C.filter(x=>x.st=='err').length,cW=C.filter(x=>x.st=='warn').length,cO=C.filter(x=>x.st=='ok').length,cN=C.filter(x=>x.st=='na').length;
+ const verdict=cE?'err':cW?'warn':'ok';
+ const VW={ok:R('OPÉRATIONNEL','OPERATIONAL'),warn:R('AVERTISSEMENT','WARNING'),err:R('ERREUR','ERROR')};
+ const SW={ok:'OK',warn:R('AVERTISSEMENT','WARNING'),err:R('ERREUR','ERROR'),na:R('N/D','N/A')};
+
+ /* Texte */
+ const kv=(k,v)=>k+' : '+(v==null||v===''?NA():v);
+ const sc=screen,dpr=window.devicePixelRatio;
+ const theme=(()=>{try{return DB.theme||'auto'}catch{return'auto'}})();
+ const T=[];
+ T.push(R('RAPPORT TECHNIQUE e-Lisitra','e-Lisitra TECHNICAL REPORT'));
+ T.push(kv(R('Généré le','Generated on'),stamp(now)));
+ T.push(kv(R('Résultat global','Overall result'),VW[verdict]+' ('+cE+' '+R('erreur(s)','error(s)')+', '+cW+' '+R('avertissement(s)','warning(s)')+', '+cO+' OK, '+cN+' '+R('non disponible(s)','unavailable')+')'));
+ T.push('');
+ T.push('['+R('Application','Application')+']');
+ T.push(kv(R('Nom','Name'),'e-Lisitra'));
+ T.push(kv('Version',typeof APP_VERSION!='undefined'?APP_VERSION:null));
+ T.push(kv(R('Installation','Installation'),E.inst));
+ T.push(kv(R('Protocole','Protocol'),(W.proto||'').replace(':','')||null)+' · '+R('contexte sécurisé','secure context')+' : '+yn(W.secure));
+ T.push(kv(R('Langue de l’application','App language'),LANG)+' ('+R('appareil','device')+' : '+(E.loc||NA())+')');
+ T.push(kv(R('Thème','Theme'),theme)+' · '+kv(R('Taille du texte','Text size'),[R('normale','normal'),R('grande','large'),R('très grande','extra large')][[1,2].includes(pf.fs)?pf.fs:0])+' · '+kv(R('Animations réduites','Reduced motion'),yn(pf.rm===true||matchMedia('(prefers-reduced-motion:reduce)').matches)));
+ T.push('');
+ T.push('['+R('Appareil','Device')+']');
+ T.push(kv(R('Système','System'),E.os));
+ T.push(kv(R('Navigateur','Browser'),E.br?E.br+(E.bv?' '+E.bv:''):null));
+ T.push(kv(R('Écran','Screen'),sc&&sc.width?sc.width+'×'+sc.height+' px':null)+' · '+R('fenêtre','window')+' '+innerWidth+'×'+innerHeight+' · '+R('densité','pixel ratio')+' '+(dpr?+dpr.toFixed(2):NA())+' · '+(E.ori||NA()));
+ T.push(kv(R('Connexion','Connection'),E.online==null?null:E.online?R('en ligne','online'):R('hors ligne','offline')));
+ T.push('');
+ T.push('['+R('Données (compteurs uniquement, aucun contenu)','Data (counts only, no content)')+']');
+ T.push(kv(R('Tâches','Tasks'),nt)+' · '+kv(R('Projets','Projects'),np)+' · '+kv('Notes',nn)+' · '+kv(R('Événements','Events'),ne));
+ T.push(kv(R('Stockage local','Local storage'),St.ls?R('accessible','accessible'):R('inaccessible','inaccessible')));
+ T.push(kv(R('Données principales','Main data'),St.main=='ok'?R('présentes, structure valide','present, valid structure')+' ('+bytes(St.mainBytes)+')':St.main=='absent'?R('absentes','absent'):St.main=='invalid'?R('structure invalide','invalid structure'):null));
+ T.push(kv(R('Clés e-Lisitra','e-Lisitra keys'),St.ls?St.keys+' (≈ '+bytes(St.bytes)+')':null)+' · '+kv(R('copies de secours','recovery copies'),St.ls?St.recov:null));
+ T.push(kv(R('Espace utilisé','Space used'),St.est?bytes(St.est.usage)+R(' sur ',' of ')+bytes(St.est.quota):null));
+ T.push(kv(R('Stockage persistant','Persistent storage'),St.persisted==null?null:yn(St.persisted)));
+ T.push(kv('IndexedDB',yn(St.idb))+' · '+kv(R('base d’images','image database'),St.imgdb==null?null:St.imgdb?R('présente','present'):R('absente (aucune image enregistrée)','absent (no image saved)')));
+ T.push('');
+ T.push('['+R('Service Worker et hors ligne','Service Worker and offline')+']');
+ T.push(kv(R('Pris en charge','Supported'),yn(W.supported)));
+ T.push(kv(R('Enregistrement','Registration'),W.reg===true?(W.state||R('présent','present')):W.reg===false?R('aucun','none'):null)+' · '+kv(R('mise à jour en attente','update waiting'),W.reg?yn(W.waiting):null));
+ T.push(kv(R('Page contrôlée','Page controlled'),W.supported?yn(W.controller):null));
+ T.push(kv(R('Caches e-Lisitra','e-Lisitra caches'),W.cacheOk?W.names:null)+' · '+kv(R('fichiers essentiels en cache','essential files cached'),W.cacheOk?(SHELL.length-W.missing.length)+'/'+SHELL.length+(W.missing.length?' ('+R('manquants','missing')+' : '+W.missing.join(', ')+')':''):null));
+ T.push('');
+ T.push('['+R('Vérifications','Checks')+']');
+ C.forEach(x=>T.push('['+SW[x.st]+'] '+x.label+' : '+x.detail));
+ T.push('');
+ T.push('['+R('Erreurs récentes (7 jours, 10 max.)','Recent errors (7 days, max. 10)')+']');
+ if(!ER.length)T.push(R('Aucune erreur enregistrée.','No error logged.'));
+ else ER.forEach(x=>T.push('- '+short(x.t)+' · '+(x.k=='res'?R('ressource','resource'):x.k=='promise'?'promise':'JS')+' · '+(x.k=='res'?x.w+' ('+x.m+')':(x.m||R('(sans message)','(no message)'))+(x.w?' · '+x.w:''))+(x.n>1?' ×'+x.n:'')));
+ T.push('');
+ T.push(R('Aucun contenu (tâches, notes, projets, événements), code, identifiant ni nom d’hôte n’est inclus dans ce rapport.','No content (tasks, notes, projects, events), code, identifier or host name is included in this report.'));
+ return{text:T.join('\n'),checks:C,verdict,labels:{VW,SW},counts:{cE,cW,cO,cN}}
+}
+
+/* ---------- Interface ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const vWord=v=>({ok:L3('Opérationnel','Mandeha tsara','Operational'),warn:L3('Avertissement','Fampitandremana','Warning'),err:L3('Erreur','Hadisoana','Error')}[v]);
+function paint(rep,fail){
+ const box=$('#dgp');if(!box)return;
+ const isOpen=!!box.querySelector('details[open]')||fail;
+ box.innerHTML=`<div class="card dgv">${fail?`<p class="dgm" role="alert">${L3('Copie automatique impossible. Sélectionne le texte ci-dessous puis copie-le, ou utilise un des boutons.','Tsy afaka ny fandikana ho azy. Fidio ny soratra eto ambany dia adikao, na ampiasao ny bokotra iray.','Automatic copy failed. Select the text below and copy it, or use one of the buttons.')}</p>`:''}
+ <div class="dgh"><b>${L3('Résultat global','Vokatra ankapobeny','Overall result')}</b><span class="pbadge ${rep.verdict=='ok'?'on':rep.verdict=='warn'?'wn':'er'}">${vWord(rep.verdict)}</span></div>
+ <ul class="dgl">${rep.checks.map(c=>`<li><i class="dgd ${c.st}" aria-hidden="true"></i><span class="dgt"><b>${esc(c.label)}</b><small>${c.st=='warn'||c.st=='err'?esc(rep.labels.SW[c.st])+' · ':''}${esc(c.detail)}</small></span></li>`).join('')}</ul>
+ <details${isOpen?' open':''}><summary>${L3('Voir le rapport complet','Jereo ny tatitra feno','Full report')}</summary><textarea class="src dgx" id="dgt" readonly spellcheck="false" aria-label="${L3('Rapport technique','Tatitra ara-teknika','Technical report')}"></textarea>${fail?`<div class="dgb"><button class="btn o" data-a="dg-sel">${L3('Tout sélectionner','Fidio daholo','Select all')}</button>${navigator.share?`<button class="btn o" data-a="dg-share">${L3('Partager','Zarao','Share')}</button>`:''}<button class="btn o" data-a="dg-save">${L3('Enregistrer en .txt','Tehirizo .txt','Save as .txt')}</button></div>`:''}</details></div>`;
+ const t=$('#dgt');t.value=rep.text;box._rep=rep;
+ if(fail){const d=box.querySelector('details');d.open=true;t.focus({preventScroll:false});t.select();try{t.setSelectionRange(0,t.value.length)}catch{}}
+}
+let busy=false;
+const lockBtn=(a,on)=>{if(!a)return;a.disabled=on;a.setAttribute('aria-busy',on)};
+async function view(a){
+ if(busy)return;const box=$('#dgp');if(!box)return;
+ if(box.firstElementChild&&!a._fail){box.innerHTML='';a.setAttribute('aria-expanded','false');return}
+ busy=true;lockBtn(a,true);box.innerHTML=`<p class="rmh" style="padding:8px 2px">${L3('Analyse en cours…','Fandalinana…','Analyzing…')}</p>`;
+ try{paint(await build())}finally{busy=false;lockBtn(a,false);a.setAttribute('aria-expanded','true')}
+}
+async function copyFlow(a,copyFn){
+ if(busy)return;busy=true;lockBtn(a,true);
+ try{
+  const pr=build();let ok=false;
+  try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/plain':pr.then(r=>new Blob([r.text],{type:'text/plain'}))})]);ok=true}}catch{ok=false}
+  const rep=await pr;
+  if(!ok&&copyFn)ok=await safe(()=>copyFn(rep.text),false);
+  if(ok){toast(L3('Rapport technique copié avec succès','Voadika soa aman-tsara ny tatitra ara-teknika','Technical report copied successfully'));if($('#dgp')&&$('#dgp').firstElementChild)paint(rep)}
+  else{paint(rep,true);toast(L3('Copie impossible : rapport affiché pour copie manuelle','Tsy afaka nadika : naseho ny tatitra ho an’ny fandikana an-tanana','Copy failed: report shown for manual copy'))}
+ }finally{busy=false;lockBtn(a,false)}
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest&&e.target.closest('[data-a^="dg-"]');if(!a)return;const k=a.dataset.a,box=$('#dgp'),rep=box&&box._rep;
+ if(k=='dg-sel'){const t=$('#dgt');if(t){t.focus();t.select();try{t.setSelectionRange(0,t.value.length)}catch{}}}
+ else if(k=='dg-share'&&rep&&navigator.share){navigator.share({title:'e-Lisitra',text:rep.text}).catch(()=>{})}
+ else if(k=='dg-save'&&rep){try{const u=URL.createObjectURL(new Blob([rep.text],{type:'text/plain;charset=utf-8'})),l=document.createElement('a');l.href=u;l.download='e-lisitra-rapport-technique.txt';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch{toast(L3('Enregistrement impossible','Tsy afaka nitahiry','Could not save'))}}
+});
+window.Diag={copy:copyFlow,view,build};
 })();
 </script>
 </body>
