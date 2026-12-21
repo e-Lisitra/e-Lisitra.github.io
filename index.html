@@ -636,6 +636,13 @@ button.btn:disabled{opacity:.4}
 .nd.pic button{height:48px;border-radius:var(--r-md)}
 .nd.pic .ok{background:var(--ink);border-color:var(--ink);color:var(--on)}
 @media (min-width:640px){.nd.pic{margin:auto;max-width:420px;border-width:1px;border-radius:var(--r-sheet);padding:24px}.nd.pic::before{display:none}}
+/* menu ⋯ : au-dessus de la barre d'outils, cibles tactiles 48px */
+.nmenu[open]{z-index:20}
+.nmenu>div{z-index:20;top:calc(100% + 6px);width:232px;padding:6px;border-radius:16px;max-height:calc(100dvh - 110px);overflow-y:auto;overscroll-behavior:contain}
+.nmenu>div button{height:48px;padding:0 14px;border-radius:10px;font-weight:500;font-size:15px;white-space:nowrap}
+.nmenu>div button span{overflow:hidden;text-overflow:ellipsis}
+.nmenu>div button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.nmenu hr{margin:4px 8px;width:auto}
 @media (prefers-reduced-motion:reduce){.nmenu>div,.nd{animation:none!important}}
 @media print{#print img{max-width:100%;break-inside:avoid}}
 </style>
@@ -669,7 +676,7 @@ setTimeout(()=>gc().catch(()=>{}),3000);
 const api={put,ready,ask,edit,dump,restore,icon:k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`,pick:()=>document.getElementById('nimf').click()};
 document.getElementById('nimf').onchange=e=>{const f=[...e.target.files];e.target.value='';api.insert(f)};
 const shut=()=>document.querySelectorAll('.nmenu[open]:not(.out)').forEach(m=>{m.classList.add('out');setTimeout(()=>{m.open=false;m.classList.remove('out')},140)});
-document.addEventListener('click',e=>{if(!e.target.closest('.nmenu')||e.target.closest('.nmenu summary')&&e.target.closest('.nmenu').open){if(e.target.closest('.nmenu'))e.preventDefault();shut()}},true);
+document.addEventListener('click',e=>{if(e.target.closest('.nmenu [data-a=del]'))shut();if(!e.target.closest('.nmenu')||e.target.closest('.nmenu summary')&&e.target.closest('.nmenu').open){if(e.target.closest('.nmenu'))e.preventDefault();shut()}},true);
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&document.querySelector('dialog.nd[open]')){e.stopImmediatePropagation();return}if(e.key=='Escape'&&document.querySelector('.nmenu[open]')){e.stopImmediatePropagation();shut();document.querySelector('.nmenu summary').focus()}if((e.key=='Enter'||e.key==' ')&&e.target.matches('img[data-img]')){e.preventDefault();e.target.click()}},true);
 addEventListener('popstate',()=>document.querySelectorAll('dialog.nd').forEach(d=>d.close()));
 return api})();
